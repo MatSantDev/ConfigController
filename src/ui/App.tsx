@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { ConnectPage } from './ConnectPage'
 import { ManualPage } from './ManualPage'
 import { TestPage } from './TestPage'
 
-const PAGES = ['Teste', 'Manual'] as const
+const PAGES = ['Teste', 'Conectar', 'Manual'] as const
 
 export function App() {
   const [page, setPage] = useState<(typeof PAGES)[number]>('Teste')
@@ -18,7 +19,9 @@ export function App() {
           ))}
         </nav>
       </header>
-      {page === 'Teste' ? <TestPage /> : <ManualPage />}
+      {page === 'Teste' && <TestPage />}
+      {page === 'Conectar' && <ConnectPage />}
+      {page === 'Manual' && <ManualPage />}
     </>
   )
 }
