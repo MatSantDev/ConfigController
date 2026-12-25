@@ -1,7 +1,7 @@
 // Driving adapter: a tela só chama os casos de uso da ConfigSession e guarda edição no reducer.
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { NoAnswerError } from '../../application/link'
-import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
+import type { ConfigSession, Plan, Snapshot, Status } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ProfileIndex } from '../../domain/values'
@@ -20,6 +20,14 @@ import { Review } from './Review'
 import { initial, reducer } from './state'
 import { NoChannelError, type Wiring } from './wiring'
 import './styles.css'
+
+// espera parar de mexer antes de gravar sozinho
+const AUTO_MS = 1000
+const POLL_MS = 2500
+const AUTO_KEY = 'salvar-auto'
+// criar, apagar ou refazer um perfil inteiro sempre pede revisão
+const needsReview = (changed: ReadonlySet<string>) =>
+  [...changed].some((p) => p.endsWith('/flag')) || [...changed].filter((p) => !p.includes('/led_')).length > 8
 
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
@@ -91,8 +99,29 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [view, setView] = useState<View>('config')
   const [report, setReport] = useState('')
   const backedUp = useRef(false)
+  const [live, setLive] = useState<Status | null>(null)
+  const [autoSave, setAutoSave] = useState(() => localStorage.getItem(AUTO_KEY) === '1')
   const busy = s.phase === 'busy'
   const snap = s.snap
+
+  function changeAutoSave(on: boolean) {
+    localStorage.setItem(AUTO_KEY, on ? '1' : '0')
+    setAutoSave(on)
+  }
+
+  // perfil ativo e bateria mudam sozinhos enquanto a página está aberta
+  useEffect(() => {
+    if (!session) return setLive(null)
+    if (busy) return
+    let stop = false
+    const poll = () => session.status().then((st) => { if (!stop) setLive(st) }, () => {})
+    void poll()
+    const timer = setInterval(poll, POLL_MS)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [session, busy])
 
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
@@ -181,6 +210,23 @@ export function App({ wiring }: { wiring: Wiring }) {
     dispatch({ type: 'written', ...out })
   })
 
+  // gravação automática, só quando ligada; se falhar, desliga para não ficar tentando
+  const autoPlan = autoSave && pending && 'plan' in pending && pending.count > 0 && !needsReview(changed) ? pending.plan : null
+  useEffect(() => {
+    if (!autoPlan || s.phase !== 'ready') return
+    const timer = setTimeout(() => void run('Salvando automaticamente…', async () => {
+      try {
+        const sess = session as ConfigSession
+        await firstBackup()
+        dispatch({ type: 'written', ...(await sess.applyChanges(sess.confirm(autoPlan))) })
+      } catch (e) {
+        changeAutoSave(false)
+        throw e
+      }
+    }), AUTO_MS)
+    return () => clearTimeout(timer)
+  }, [autoSave, s.doc, s.theme, s.phase])
+
   const disconnect = () => run('Desconectando…', async () => {
     await (session as ConfigSession).disconnect()
     setSession(null)
@@ -197,6 +243,7 @@ export function App({ wiring }: { wiring: Wiring }) {
   const unsaved = !!show
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
   const review = s.phase === 'review'
+  const activeSlot = live?.slot ?? (snap ? doc.cur_slot : null)
 
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
@@ -225,7 +272,7 @@ export function App({ wiring }: { wiring: Wiring }) {
             {PROFILES.map((i) => (
               <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
                 {profileLabel(i)}
-                {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Ativo no controle" />}
+                {i === activeSlot && <span className="dot" aria-hidden="true" title="Ativo no controle" />}
               </button>
             ))}
           </div>
@@ -253,19 +300,26 @@ export function App({ wiring }: { wiring: Wiring }) {
           </>
         ) : (
           <>
-            <section className="device" aria-labelledby="device-title">
+            {/* 3 é a edição lilás, a única cor conhecida */}
+            <section className={`device${live?.edition === 3 ? ' lilac' : ''}`} aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
-              <p className="sub">{`Perfil ativo no controle: ${activeProfile(snap.record.toDoc())}`}</p>
-              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} />
+              <p className="sub">{`Perfil ativo no controle: ${activeProfile({ ...doc, cur_slot: activeSlot! })}`}</p>
+              {activeSlot !== s.profile && (
+                <p className="warn">{`O ${profileLabel(s.profile)} não é o perfil ativo no controle: o que você mudar só vale depois de ativá-lo no botão de perfil.`}</p>
+              )}
+              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} leds={{ theme: s.theme, slot: doc.slots[s.profile] }} />
               <p className="hint">{s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}</p>
               <p className="link-pill">
                 {s.demo ? ICONS.flask : ICONS.link}
                 <span>{s.demo ? 'Controle simulado' : 'Conectado via WebHID'}</span>
               </p>
             </section>
+            <fieldset className="bloqueio" disabled={busy}>
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed}
               macros={<Macros session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} />}
+              autoSave={autoSave} onAutoSave={changeAutoSave}
               backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
+            </fieldset>
           </>
         )}
       </main>
@@ -294,6 +348,7 @@ export function App({ wiring }: { wiring: Wiring }) {
               <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Desconectar</button>
             </div>
           )}
+          {live?.battery != null && <span className="fw">{`bateria ${live.battery}%`}</span>}
           {snap && <span className="fw">{`firmware ${firmware(snap)}`}</span>}
         </div>
       </footer>

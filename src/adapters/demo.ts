@@ -26,6 +26,9 @@ export class DemoTransport implements ReportChannel, InputDrain {
   beta = 0
   reportPid = 0x6012
   theme = 2
+  // null = como no cabo, ninguém responde
+  battery: number | null = 80
+  edition = 0
   // flash de macros por sub (modo << 8 | perfil): 4 áreas de 4 KB
   macros = new Map<number, Uint8Array>()
   drop = 0
@@ -66,6 +69,10 @@ export class DemoTransport implements ReportChannel, InputDrain {
   }
 
   async send(pkt: Uint8Array): Promise<void> {
+    if (pkt.length === REPORT_SIZE && pkt[0] === 0x81 && pkt[1] === 5) {
+      if (this.running) this.fixed([2, 0x22], 6, this.edition)
+      return
+    }
     if (pkt.length < 18 || pkt[0] !== 0x81 || pkt[1] !== 4) return
     const v = new DataView(pkt.buffer, pkt.byteOffset, pkt.byteLength)
     const [cmd, sub, length, total, off] = [v.getUint16(2, true), v.getUint16(4, true), v.getUint16(6, true), v.getUint32(10, true), v.getUint32(14, true)]
@@ -75,6 +82,9 @@ export class DemoTransport implements ReportChannel, InputDrain {
       return
     }
     if (this.silent.has(cmd) || !this.running) return
+    // consultas fixas (bateria e edição)
+    if (pkt[2] === 0x21 && this.battery !== null) return this.fixed([2, 4, 4, 0, 0x21, 1], 18, this.battery)
+    if (pkt[2] === 0x21) return
     if (cmd === CMD_INFO) {
       const body = new Uint8Array(8)
       const b = new DataView(body.buffer)
@@ -107,6 +117,13 @@ export class DemoTransport implements ReportChannel, InputDrain {
     } else if (cmd === CMD_GET_THEME) {
       this.reply(cmd, Uint8Array.of(this.theme))
     }
+  }
+
+  private fixed(prefix: number[], at: number, value: number): void {
+    const r = new Uint8Array(REPORT_SIZE)
+    r.set(prefix)
+    r[at] = value
+    queueMicrotask(() => this.listeners.forEach((l) => l(r)))
   }
 
   private macroFlash(sub: number): Uint8Array {

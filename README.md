@@ -17,9 +17,31 @@ de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 | Conectar e ler a configuração | **ainda não testado no controle real** |
 | Gravar botões, sticks, gatilhos, vibração, luzes, giroscópio | testado só com o controle simulado |
 | Macros e backup/restauração | testado só com o controle simulado |
+| Combos, luzes LED por LED, salvar automaticamente, perfil ativo | testado só com o controle simulado |
+| Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
 oficial.
+
+## O que ele faz
+
+- Remapeia os botões, inclusive L4, R4, PL e PR, com combos como `A+B`
+- Analógicos, gatilhos, vibração, giroscópio
+- Luzes: tema, cores, cada um dos 24 LEDs e prévia animada no desenho
+- Macros: gravar pelo controle, capturar, reordenar e duplicar passos
+- Três perfis, com indicação do que está ativo no controle
+- Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
+- Salvamento automático opcional
+- Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput
+- Manual do controle
+
+Não faz: atualizar firmware, parear receptor, outros modelos de controle, macros
+fora do modo XInput e interface em inglês.
+
+## A tela em branco do `index.html`
+
+O `index.html` da raiz é o molde que o Vite usa para montar o app; o navegador
+não executa o código-fonte direto. O app pronto é o `dist/index.html`.
 
 ## Usar
 

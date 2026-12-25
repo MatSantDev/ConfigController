@@ -15,7 +15,8 @@ export interface Backup {
   formato: 'ultimate2-backup-1'
   tema: number | null
   registro: string
-  macros: BackupMacro[]
+  // null = arquivo .bin, que não guarda os passos: as macros do controle ficam como estão
+  macros: BackupMacro[] | null
 }
 
 export const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
@@ -32,4 +33,10 @@ export function parseBackup(text: string): Backup {
     throw new Error('Este arquivo não é um backup deste app.')
   }
   return data as Backup
+}
+
+// registro cru, o formato do `u2ctl backup`
+export function parseBinaryBackup(bytes: Uint8Array): Backup {
+  if (bytes.length !== CFG_SIZE) throw new Error(`Este arquivo não é um backup: esperado ${CFG_SIZE} bytes.`)
+  return { formato: 'ultimate2-backup-1', tema: null, registro: toHex(bytes), macros: null }
 }

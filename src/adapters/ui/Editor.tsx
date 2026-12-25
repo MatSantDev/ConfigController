@@ -1,8 +1,8 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
-import type { CSSProperties, Dispatch, ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
-import { KEYCODES, defaultSlot } from '../../domain/record'
+import { COMBO_KEYS, KEYCODES, comboCode, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -12,9 +12,9 @@ import { functionName } from './names'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
 
-export const PANELS: [PanelKey, string][] = [['buttons', 'Botões'], ['sticks', 'Analógicos'], ['triggers', 'Gatilhos'], ['rumble', 'Vibração'],
+const PANELS: [PanelKey, string][] = [['buttons', 'Botões'], ['sticks', 'Analógicos'], ['triggers', 'Gatilhos'], ['rumble', 'Vibração'],
   ['leds', 'Luzes'], ['gyro', 'Giroscópio'], ['macros', 'Macros'], ['profile', 'Perfil']]
-export const THEME_LABEL: Readonly<Record<number, string>> = { 2: 'Dinâmico', 3: 'Anel de fogo', 4: 'Cor fixa', 5: 'Desligado' }
+const THEME_LABEL: Readonly<Record<number, string>> = { 2: 'Dinâmico', 3: 'Anel de fogo', 4: 'Cor fixa', 5: 'Desligado' }
 export const themeLabel = (t: number | null) => THEME_LABEL[t ?? -1] ?? 'desconhecido'
 export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed(2)}${info.beta ? ` beta ${info.beta}` : ''}`
 
@@ -37,9 +37,11 @@ interface Props {
   // macros e backup gravam direto, por isso vêm prontos de quem tem a sessão
   macros?: ReactNode
   backup?: ReactNode
+  autoSave: boolean
+  onAutoSave: (on: boolean) => void
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -59,7 +61,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
-    profile: () => <Profile {...ctx} state={state} backup={backup} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
+    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} />,
     macros: () => macros,
@@ -92,6 +94,14 @@ interface Ctx {
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
 function Buttons({ slot, edit, dirty }: Ctx) {
+  const [open, setOpen] = useState<Button | null>(null)
+  // liga/desliga uma saída no combo; a ordem é sempre a do controle
+  const toggle = (b: Button, key: string) => edit((s) => {
+    const value = s.mapping[b] as string
+    const parts = value in COMBO_KEYS || comboCode(value) !== null ? value.split('+') : []
+    const next = Object.keys(COMBO_KEYS).filter((k) => (k === key ? !parts.includes(k) : parts.includes(k)))
+    s.mapping[b] = next.join('+') || 'None'
+  })
   return (
     <div className="groups">
       {GROUPS.map(([group, buttons]) => (
@@ -101,13 +111,26 @@ function Buttons({ slot, edit, dirty }: Ctx) {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
             return (
-              <div key={b} className="remap" translate="no" {...mark(dirty(`mapping/${b}`))}>
+              <Fragment key={b}>
+              <div className="remap" translate="no" {...mark(dirty(`mapping/${b}`))}>
                 <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
                 <span className="to" aria-hidden="true">{ICONS.arrow}</span>
                 <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
                   {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{functionName(k)}</option>)}
                 </select>
+                <button type="button" className="combo" aria-label={`Combinar ${alias?.[0] ?? b}`} aria-expanded={open === b}
+                  title="Mandar mais de um botão" onClick={() => setOpen(open === b ? null : b)}>+</button>
               </div>
+              {open === b && (
+                <div className="chips" role="group" aria-label={`Combo de ${alias?.[0] ?? b}`}>
+                  {Object.keys(COMBO_KEYS).map((k) => (
+                    <button key={k} type="button" aria-label={`${alias?.[0] ?? b}: ${k}`} aria-pressed={value.split('+').includes(k)} onClick={() => toggle(b, k)}>
+                      {functionName(k)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              </Fragment>
             )
           })}
         </fieldset>
@@ -270,6 +293,15 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
             onChange={(e) => edit((s) => void (s.led_single.colors = s.led_single.colors.map(() => e.target.value)))} />
           <label htmlFor="led-single">Cor de todos os LEDs</label>
         </div>
+        {[0, 12].map((first) => (
+          <fieldset key={first} className="led-ring">
+            <legend>{`Anel ${first / 12 + 1}`}</legend>
+            {slot.led_single.colors.slice(first, first + 12).map((c, i) => (
+              <input key={i} type="color" aria-label={`LED ${first + i + 1}`} title={`LED ${first + i + 1}`} value={c}
+                {...mark(dirty(`led_single/colors/${first + i}`))} onChange={(e) => edit((s) => void (s.led_single.colors[first + i] = e.target.value))} />
+            ))}
+          </fieldset>
+        ))}
       </div>
     </div>
   )
@@ -329,7 +361,9 @@ function Gyro({ slot, edit }: Ctx) {
   )
 }
 
-function Profile({ slot, edit, state, backup, onDefaults }: Ctx & { state: State; backup: ReactNode; onDefaults: () => void }) {
+type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
+
+function Profile({ slot, edit, state, backup, onDefaults, autoSave, onAutoSave }: ProfileProps) {
   const snap = state.snap as Snapshot
   const read = snap.record.toDoc()
   const pid = snap.info.devicePid
@@ -347,6 +381,11 @@ function Profile({ slot, edit, state, backup, onDefaults }: Ctx & { state: State
         </div>
       )}
       {backup}
+      <div className="card">
+        <h3>Gravação</h3>
+        <Switch label="Salvar automaticamente" checked={autoSave} onChange={onAutoSave} />
+        <p className="hint">Ligado, cada ajuste é gravado um segundo depois, sem pedir confirmação. Criar ou apagar perfil e voltar ao padrão continuam pedindo revisão.</p>
+      </div>
       <section className="card" aria-labelledby="info-title">
         <h3 id="info-title">Controle</h3>
         <dl className="info">

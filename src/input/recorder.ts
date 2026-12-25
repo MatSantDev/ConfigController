@@ -27,3 +27,19 @@ export function recordSteps(samples: readonly (Sample & { t: number })[]): Step[
   while (steps.length && isIdle(steps[steps.length - 1]!)) steps.pop()
   return steps.slice(0, MAX_STEPS)
 }
+
+export function moveStep<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
+  const out = [...list]
+  const to = index + by
+  if (to >= 0 && to < out.length) [out[index], out[to]] = [out[to]!, out[index]!]
+  return out
+}
+
+// junta tudo que for apertado até soltar, para preencher um passo
+export function captureInto(held: Sample | null, s: Snapshot): { sample: Sample | null; done: boolean } {
+  const now = toSample(s)
+  if (isIdle(now)) return { sample: held, done: held !== null }
+  const buttons = [...new Set([...(held?.buttons ?? []), ...now.buttons])]
+  const stick = (side: 'ls' | 'rs') => (now[side].every((v) => v === 127) ? (held?.[side] ?? now[side]) : now[side])
+  return { sample: { buttons, ls: stick('ls'), rs: stick('rs') }, done: false }
+}

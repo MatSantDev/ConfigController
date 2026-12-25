@@ -11,6 +11,8 @@
 | `src/input` | leitura da Gamepad API e gravação de macro pelo controle |
 | `src/hid` | relatório de diagnóstico do dispositivo |
 
+`index.html` (raiz) é o molde do Vite; `dist/index.html` é o app gerado.
+
 Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 
 ## Como o app fala com o controle
@@ -20,11 +22,17 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 - O seletor do navegador filtra só pelo fabricante; o app escolhe a interface
   certa. Um filtro mais estreito deixava a janela vazia no Windows.
 - Botões ao vivo vêm da Gamepad API, que não informa Star, L4, R4, PL e PR.
+- No modo DInput (`2dc8:6012`), `src/adapters/dinput.ts` lê os relatórios direto e
+  mostra L4, R4, PL, PR e a bateria. Só escuta; nada é enviado.
+- Tudo que envia ao controle passa por uma fila em `ConfigSession`: as respostas
+  só se distinguem pelo número do comando.
 
 ## Regras de segurança (não quebrar)
 
 - Nada é gravado sem confirmação na tela, exceto macros e restauração, que têm
-  botão próprio.
+  botão próprio, e o salvamento automático, que vem desligado.
+- Antes de gravar o registro, o app relê o perfil ativo para não desfazer uma
+  troca feita no botão do controle.
 - Antes da primeira gravação de cada conexão, o app baixa um backup.
 - Depois de gravar, relê e compara.
 - O registro só é alterado nos campos que mudaram, e o CRC é recalculado.

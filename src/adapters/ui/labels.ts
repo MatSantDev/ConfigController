@@ -7,6 +7,7 @@ const NAMES: Record<InputId, string> = {
   LS: 'Clique do analógico esquerdo', RS: 'Clique do analógico direito',
   Up: 'Direcional para cima', Down: 'Direcional para baixo',
   Left: 'Direcional para a esquerda', Right: 'Direcional para a direita',
+  L4: 'Botão L4', R4: 'Botão R4', PL: 'Traseiro PL', PR: 'Traseiro PR',
   LStick: 'Analógico esquerdo', RStick: 'Analógico direito',
 }
 

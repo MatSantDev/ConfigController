@@ -86,3 +86,16 @@ export function parseInfo(report: Uint8Array): ControllerInfo {
   const v = new DataView(report.buffer, report.byteOffset, report.byteLength)
   return { firmware: v.getUint16(18, true), beta: v.getUint8(20), devicePid: v.getUint16(22, true) }
 }
+
+// consultas fixas, fora do formato normal de pedido (resposta começa com o prefixo)
+const fixed = (...bytes: number[]) => {
+  const pkt = new Uint8Array(REPORT_SIZE)
+  pkt.set(bytes)
+  return pkt
+}
+// edição (cor) do controle no byte 6
+export const QUERY_VERSION = fixed(0x81, 0x05, 0x00, 0x21, 0x01)
+export const ANSWER_VERSION = [0x02, 0x22]
+// pelo receptor: bateria no byte 18; pelo cabo ninguém responde
+export const QUERY_PAD = fixed(0x81, 0x04, 0x21, 0x01, 0x00, 0x00, 0x06)
+export const ANSWER_PAD = [0x02, 0x04, 0x04, 0x00, 0x21, 0x01]

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IDLE, type LiveInput, type LivePart } from '../../domain/live-input'
 import { PROTOCOL_NAME } from '../../input/recorder'
+import { openDinput, type DinputState } from '../dinput'
 import { newlyActive, readSnapshot, type InputId, type Snapshot } from '../../input/snapshot'
 import { describeInput } from './labels'
 import { Pad } from './Pad'
@@ -8,14 +9,48 @@ import { useGamepad } from './useGamepad'
 
 const SHOWN_APART: InputId[] = ['LT', 'RT', 'LStick', 'RStick']
 
-export function toLive(s: Snapshot): LiveInput {
-  const pressed = [...s.active].filter((id) => !SHOWN_APART.includes(id)).map((id) => (PROTOCOL_NAME[id] ?? id) as LivePart)
+// nomes dos extras no desenho
+const EXTRAS: Partial<Record<InputId, string>> = { PR: 'P1', PL: 'P2', L4: 'P3', R4: 'P4' }
+
+function toLive(s: Snapshot): LiveInput {
+  const pressed = [...s.active].filter((id) => !SHOWN_APART.includes(id)).map((id) => (EXTRAS[id] ?? PROTOCOL_NAME[id] ?? id) as LivePart)
   const axis = ({ x, y }: { x: number; y: number }) => [s.active.size ? x : 0, s.active.size ? y : 0] as const
   return s.active.size ? { pressed, lt: s.lt, rt: s.rt, left: axis(s.left), right: axis(s.right) } : IDLE
 }
 
+// o receptor manda centenas de relatórios por segundo: só o último de cada quadro vai para a tela
+function useDinput() {
+  const [state, setState] = useState<DinputState | null>(null)
+  const [problem, setProblem] = useState('')
+  const close = useRef<(() => Promise<void>) | null>(null)
+
+  useEffect(() => () => void close.current?.(), [])
+
+  async function open() {
+    setProblem('')
+    let latest: DinputState | null = null
+    let frame = 0
+    try {
+      close.current = await openDinput(navigator.hid, (next) => {
+        latest = next
+        frame ||= requestAnimationFrame(() => {
+          frame = 0
+          setState(latest)
+        })
+      })
+    } catch (e) {
+      setProblem(`Não deu para abrir o receptor: ${(e as Error).message}`)
+    }
+  }
+
+  return { state, problem, open }
+}
+
 export function TestView() {
-  const { snapshot, name } = useGamepad()
+  const gamepad = useGamepad()
+  const dinput = useDinput()
+  const snapshot = dinput.state?.snapshot ?? gamepad.snapshot
+  const name = dinput.state ? 'Receptor em modo DInput' : gamepad.name
   const previous = useRef(readSnapshot(null))
   const nextKey = useRef(0)
   const [log, setLog] = useState<{ key: number; text: string }[]>([])
@@ -49,7 +84,12 @@ export function TestView() {
           {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
         </div>
       </div>
-      <p className="hint">Star, L4, R4, PL e PR não são informados ao navegador.</p>
+      {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
+      <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
+      {'hid' in navigator && !dinput.state && (
+        <button type="button" onClick={() => void dinput.open()}>Ler botões extras (modo DInput)</button>
+      )}
+      {dinput.problem && <p className="warn" role="alert">{dinput.problem}</p>}
     </section>
   )
 }

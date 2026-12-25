@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { IDLE } from '../../domain/live-input'
+import { ledFrame } from '../../domain/led'
+import type { Slot } from '../../domain/types'
 import type { LiveInput, LivePart } from '../../domain/live-input'
 import type { InputDrain } from '../../application/ports'
 import {
@@ -24,13 +26,40 @@ const TRIGGER_PARTS = ['LT', 'RT'] as const
 const STICK_PARTS = ['L3', 'R3'] as const
 const SHOULDER_PARTS = ['LB', 'RB'] as const
 
+export interface Leds {
+  theme: number | null
+  slot: Slot
+}
+
+const PADDLE_PARTS: Record<string, Part> = { PL: 'P2', PR: 'P1' }
+const EXTRA_SHOULDERS = ['P3', 'P4'] as const
+
+// 12 arcos em volta de cada analógico; só este pedaço anima
+function LedRings({ theme, slot }: Leds) {
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    if (theme !== 2 && theme !== 3) return
+    const timer = setInterval(() => setT(performance.now() / 1000), 66)
+    return () => clearInterval(timer)
+  }, [theme])
+  const frame = ledFrame(theme, slot, t)
+  return (
+    <g className="leds">
+      {STICKS.flatMap(([x, y], stick) => Array.from({ length: 12 }, (_, i) => (
+        <path key={`${stick}-${i}`} d={arc(x, y, 42, 92 - 30 * i, 22)} style={{ stroke: frame[stick * 12 + i] ?? 'transparent' }} />
+      )))}
+    </g>
+  )
+}
+
 interface Live {
   input: LiveInput
+  leds?: Leds
   held: Part | null
   onPress?: (part: Part | null) => void
 }
 
-function Drawing({ input, held, onPress }: Live) {
+function Drawing({ input, leds, held, onPress }: Live) {
   const on = (p: Part) => p === held || (input.pressed as readonly Part[]).includes(p)
   const key = (p: Part, lit: boolean, cls = '') => ({
     'data-part': p,
@@ -54,6 +83,7 @@ function Drawing({ input, held, onPress }: Live) {
       })}
       <path className="body" d={closedPath(BODY)} />
       {DETAILS.map((p, i) => <path key={i} className="detail" d={openPath(p)} />)}
+      {leds && <LedRings {...leds} />}
       {STICKS.map(([x, y], i) => {
         const part = STICK_PARTS[i] as Part
         const [dx, dy] = i ? input.right : input.left
@@ -70,9 +100,9 @@ function Drawing({ input, held, onPress }: Live) {
         )
       })}
       {SHOULDERS.map((p, i) => {
-        const part = SHOULDER_PARTS[i]
-        // L4/R4 não chegam pelo Gamepad API
-        return part ? <path key={i} {...key(part, on(part), 'part')} d={closedPath(p)} /> : <path key={i} className="part" d={closedPath(p)} />
+        // L4/R4 (P3/P4) só acendem no modo DInput
+        const part = (SHOULDER_PARTS[i] ?? EXTRA_SHOULDERS[i - 2]) as Part
+        return <path key={i} {...key(part, on(part), 'part')} d={closedPath(p)} />
       })}
       {ROUND.map(([x, y, r, t, part]) => (
         <g key={`${x},${y}`} {...(part && key(part, on(part)))}>
@@ -89,7 +119,7 @@ function Drawing({ input, held, onPress }: Live) {
       <path className="part" d={`M${DPAD[0] - DPAD_X} ${DPAD[1] - DPAD_X}l${2 * DPAD_X} ${2 * DPAD_X}M${DPAD[0] - DPAD_X} ${DPAD[1] + DPAD_X}l${2 * DPAD_X} ${-2 * DPAD_X}`} />
       {DPAD_ARMS.map(([part, x, y, w, h]) => <rect key={part} {...key(part, on(part), 'part arm')} x={x} y={y} width={w} height={h} rx={4} />)}
       {PADDLES.map(([x1, y1, x2, y2, t]) => (
-        <g key={t}>
+        <g key={t} {...key(PADDLE_PARTS[t]!, on(PADDLE_PARTS[t]!))}>
           <rect className="part" x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={7} />
           <text x={(x1 + x2) / 2} y={(y1 + y2) / 2} className="mini">{t}</text>
         </g>
@@ -101,8 +131,8 @@ function Drawing({ input, held, onPress }: Live) {
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 
-export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live> & { onJump?: (c: Callout) => void }) {
-  const live = { input, held, onPress }
+export function Pad({ onJump, input = IDLE, leds, held = null, onPress }: Partial<Live> & { onJump?: (c: Callout) => void }) {
+  const live = { input, leds, held, onPress }
   const cls = onPress ? 'pad press' : 'pad'
   if (!onJump) {
     return (
@@ -139,7 +169,7 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
 }
 
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; onJump?: (c: Callout) => void }) {
+export function LivePad({ source, demo = false, leds, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; leds?: Leds; onJump?: (c: Callout) => void }) {
   const [input, setInput] = useState(IDLE)
   const [held, setHeld] = useState<Part | null>(null)
 
@@ -159,5 +189,5 @@ export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDr
     }
   }, [source])
 
-  return <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} />
+  return <Pad onJump={onJump} input={input} leds={leds} held={held} onPress={demo ? setHeld : undefined} />
 }

@@ -1,7 +1,7 @@
 // Porta do ultimate2/device.py em cima de um ReportChannel: info, tema de LED, leitura e escrita do
 // registro em pedaços de 45 bytes com retry e commit na flash.
 import { MACRO_AREA, MACRO_CHUNK } from '../domain/macros'
-import { CMD_MACRO_ERASE, CMD_MACRO_READ, CMD_MACRO_WRITE, CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, COMMIT_KEY, buildRequest, parseInfo, parseReply } from '../domain/packet'
+import { ANSWER_PAD, ANSWER_VERSION, QUERY_PAD, QUERY_VERSION, CMD_MACRO_ERASE, CMD_MACRO_READ, CMD_MACRO_WRITE, CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, COMMIT_KEY, buildRequest, parseInfo, parseReply } from '../domain/packet'
 import type { ControllerInfo, Reply, RequestOpts } from '../domain/packet'
 import type { ReportChannel } from './ports'
 
@@ -31,15 +31,40 @@ export class ControllerLink {
     this.opts = { timeoutMs: 500, commitTimeoutMs: 3000, settleMs: 100, ...opts }
   }
 
+  private query(packet: Uint8Array, prefix: number[], timeout: number): Promise<Uint8Array | null> {
+    return this.waitFor(packet, (r) => prefix.every((b, i) => r[i] === b), timeout)
+  }
+
+  // o pad costuma responder na hora; o prazo curto evita travar quando ninguém responde
+  async edition(): Promise<number | null> {
+    const r = await this.query(QUERY_VERSION, ANSWER_VERSION, Math.min(250, this.opts.timeoutMs))
+    return r ? (r[6] as number) : null
+  }
+
+  async battery(): Promise<number | null> {
+    const r = await this.query(QUERY_PAD, ANSWER_PAD, Math.min(250, this.opts.timeoutMs))
+    return r && r[18]! <= 100 ? (r[18] as number) : null
+  }
+
+  // perfil ativo: só o cabeçalho do registro
+  async currentSlot(): Promise<number | null> {
+    const r = await this.call(CMD_READ, { total: 20, offset: 0, length: 20 })
+    return r && r.length >= 20 ? r.data[18]! | (r.data[19]! << 8) : null
+  }
+
   // manda o pedido e espera o report q responde o mesmo cmd; o resto é ignorado, igual o recv()
   private exchange(cmd: number, req: RequestOpts, timeout = this.opts.timeoutMs, packet = buildRequest(cmd, req)): Promise<Uint8Array | null> {
+    return this.waitFor(packet, (r) => parseReply(r, cmd) !== null, timeout)
+  }
+
+  private waitFor(packet: Uint8Array, matches: (r: Uint8Array) => boolean, timeout: number): Promise<Uint8Array | null> {
     return new Promise((resolve, reject) => {
       const finish = () => {
         clearTimeout(timer)
         off()
       }
       const off = this.t.onReport((r) => {
-        if (parseReply(r, cmd)) {
+        if (matches(r)) {
           finish()
           resolve(r)
         }

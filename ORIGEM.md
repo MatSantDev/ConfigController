@@ -5,4 +5,4 @@ Base: https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux (pasta `web/`, comm
 De lá vêm `src/domain`, `src/application`, `src/adapters` (WebHID, joystick, demo) e a interface em `src/adapters/ui`.
 
 Acréscimos nossos: macros, backup completo com restauração, vibração, giroscópio, cores do anel de fogo e cor fixa,
-teste ao vivo, manual, diagnóstico de conexão e seletor de dispositivo mais aberto para o Windows.
+teste ao vivo, manual, salvamento automático opcional, edição de passos, diagnóstico de conexão e seletor de dispositivo mais aberto para o Windows.

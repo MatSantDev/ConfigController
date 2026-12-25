@@ -3,7 +3,7 @@ import type { ConfigSession } from '../../application/config-session'
 import type { ConfigRecord } from '../../domain/config-record'
 import { LOOP, MAX_STEPS, STEP_BUTTONS, TRIGGERS, XINPUT_MODE, isPresent, triggerName, type MacroDraft, type Step } from '../../domain/macros'
 import type { ProfileIndex } from '../../domain/values'
-import { recordSteps, toSample, type Sample } from '../../input/recorder'
+import { captureInto, moveStep, recordSteps, toSample, type Sample } from '../../input/recorder'
 import { Segmented } from './Gyro'
 import { functionName } from './names'
 import { useGamepad } from './useGamepad'
@@ -35,6 +35,9 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
   const [problem, setProblem] = useState('')
   const [recording, setRecording] = useState(false)
   const samples = useRef<(Sample & { t: number })[]>([])
+  // 'trigger' ou o número do passo esperando o próximo botão
+  const [capture, setCapture] = useState<'trigger' | number | null>(null)
+  const held = useRef<Sample | null>(null)
   const { snapshot } = useGamepad()
   const doc = record.toDoc()
   const slot = doc.slots[profile]
@@ -67,6 +70,28 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
     const last = samples.current[samples.current.length - 1]
     if (!last || JSON.stringify([last.buttons, last.ls, last.rs]) !== JSON.stringify([sample.buttons, sample.ls, sample.rs])) samples.current.push(sample)
   }, [recording, snapshot])
+
+  useEffect(() => {
+    if (capture === null) return
+    const got = captureInto(held.current, snapshot)
+    held.current = got.sample
+    if (capture === 'trigger') {
+      const hit = got.sample?.buttons.find((b) => TRIGGERS.includes(b))
+      if (hit) {
+        setTrigger(hit)
+        setCapture(null)
+      }
+    } else if (got.done) {
+      const sample = got.sample!
+      setSteps((old) => old.map((s, j) => (j === capture ? { ...s, ...sample } : s)))
+      setCapture(null)
+    }
+  }, [capture, snapshot])
+
+  function startCapture(what: 'trigger' | number) {
+    held.current = null
+    setCapture(capture === what ? null : what)
+  }
 
   function toggleRecording() {
     if (!recording) {
@@ -102,6 +127,7 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
         <select aria-label="Botão que dispara" value={trigger} onChange={(e) => setTrigger(e.target.value)}>
           {TRIGGERS.map((t) => <option key={t} value={t}>{functionName(t)}</option>)}
         </select>
+        <button type="button" onClick={() => startCapture('trigger')}>{capture === 'trigger' ? 'Esperando… aperte no controle' : 'Escolher apertando no controle'}</button>
         <label className="switch">
           <input type="checkbox" role="switch" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
           <span>Repetir até apertar de novo</span>
@@ -134,6 +160,10 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
                     </label>
                   )
                 })}
+                <button type="button" onClick={() => startCapture(i)}>{capture === i ? 'Aperte e solte…' : 'Capturar'}</button>
+                <button type="button" disabled={i === 0} onClick={() => setSteps((old) => moveStep(old, i, -1))}>Subir</button>
+                <button type="button" disabled={i === steps.length - 1} onClick={() => setSteps((old) => moveStep(old, i, 1))}>Descer</button>
+                <button type="button" disabled={steps.length >= MAX_STEPS} onClick={() => setSteps((old) => [...old.slice(0, i + 1), { ...s }, ...old.slice(i + 1)])}>Duplicar</button>
                 <button type="button" onClick={() => setSteps((old) => old.filter((_, j) => j !== i))}>Remover</button>
               </div>
               <div className="chips">

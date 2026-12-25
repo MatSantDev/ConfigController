@@ -2,8 +2,8 @@
 // posição (0 = botão de baixo), igual o desenho, então vale pro XInput e pro Switch sem tabela por gamepad_mode.
 import type { BUTTONS } from './record'
 
-export type LivePart = Extract<(typeof BUTTONS)[number], 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'Select' | 'Start' | 'L3' | 'R3' | 'Up' | 'Down' | 'Left' | 'Right' | 'Home'>
-export type Stick = readonly [x: number, y: number]
+export type LivePart = Extract<(typeof BUTTONS)[number], 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'Select' | 'Start' | 'L3' | 'R3' | 'Up' | 'Down' | 'Left' | 'Right' | 'Home' | 'P1' | 'P2' | 'P3' | 'P4'>
+type Stick = readonly [x: number, y: number]
 
 export interface LiveInput {
   pressed: readonly LivePart[]
@@ -39,7 +39,7 @@ export function readPad(pad: PadReading | null): LiveInput {
   if (pad?.mapping !== 'standard') return IDLE
   const { buttons: b, axes: a } = pad
   return {
-    pressed: STANDARD.filter((p, i): p is LivePart => p !== null && !!b[i]?.pressed),
+    pressed: STANDARD.filter((p, i): p is Exclude<typeof p, null> => p !== null && !!b[i]?.pressed),
     lt: trigger(b[6]),
     rt: trigger(b[7]),
     left: [axis(a[0]), axis(a[1])],

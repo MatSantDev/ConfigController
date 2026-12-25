@@ -1,6 +1,6 @@
 // Porta do ultimate2/macros.py. Os passos ficam numa área de flash separada do registro:
 // 4 KB por macro, 10 bytes por passo. Só o modo XInput é seguro de gravar (docs/PROTOCOL.md).
-import { BUTTONS, KEYCODES } from './record'
+import { KEYCODES } from './record'
 import type { ConfigDoc, MacroRecord } from './types'
 import { InvariantError } from './values'
 

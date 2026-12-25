@@ -18,6 +18,22 @@ export const KEYCODES: Readonly<Record<number, string>> = {
   0x08000001: 'RS_Up', 0x08000002: 'RS_Down', 0x08000004: 'RS_Left', 0x08000008: 'RS_Right',
   0x08000010: 'LS_Up', 0x08000020: 'LS_Down', 0x08000040: 'LS_Left', 0x08000080: 'LS_Right',
 }
+// saídas que um botão consegue mandar juntas, escritas "A+B" (nesta ordem)
+export const COMBO_KEYS: Readonly<Record<string, number>> = Object.fromEntries(
+  ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'L3', 'R3', 'Select', 'Start', 'Up', 'Down', 'Left', 'Right']
+    .map((name) => [name, Number(Object.keys(KEYCODES).find((c) => KEYCODES[Number(c)] === name))]))
+
+export function comboName(code: number): string | null {
+  const names = Object.keys(COMBO_KEYS).filter((n) => code & COMBO_KEYS[n]!)
+  return names.length > 1 && names.reduce((a, n) => a + COMBO_KEYS[n]!, 0) === code ? names.join('+') : null
+}
+
+export function comboCode(name: string): number | null {
+  const parts = name.split('+')
+  if (parts.length < 2 || new Set(parts).size !== parts.length || !parts.every((p) => p in COMBO_KEYS)) return null
+  return parts.reduce((a, p) => a + COMBO_KEYS[p]!, 0)
+}
+
 export const FEATURES: Readonly<Record<number, string>> = {
   0x1: 'invert_LS_X', 0x2: 'invert_LS_Y', 0x4: 'invert_RS_X', 0x8: 'invert_RS_Y',
   0x10: 'swap_sticks', 0x80: 'swap_triggers', 0x100: 'swap_LS_dpad', 0x8000: 'trigger_rumble',
@@ -104,7 +120,7 @@ export function getField(buf: Uint8Array, off: number, kind: Kind): Value {
   if (kind === 'H') return v.getUint16(off, true)
   const n = v.getUint32(off, true)
   if (kind === 'F') return FLAGS[n] ?? hex8(n)
-  if (kind === 'K') return KEYCODES[n] ?? hex8(n)
+  if (kind === 'K') return KEYCODES[n] ?? comboName(n) ?? hex8(n)
   if (kind === 'M') {
     if (n === 0xffffffff) return hex8(n)
     const names = Object.entries(FEATURES).filter(([b]) => n & Number(b)).map(([, name]) => name)
@@ -154,7 +170,7 @@ export function putField(buf: Uint8Array, off: number, kind: Kind, val: unknown)
   } else {
     let n: number
     if (kind === 'F') n = fromNames(FLAGS, val)
-    else if (kind === 'K') n = fromNames(KEYCODES, val)
+    else if (kind === 'K') n = (typeof val === 'string' ? comboCode(val) : null) ?? fromNames(KEYCODES, val)
     else if (kind === 'M') {
       if (typeof val === 'string') n = parseHex(val)
       else if (Array.isArray(val)) n = val.reduce((a: number, x) => a + fromNames(FEATURES, x), 0)

@@ -3,7 +3,7 @@ export const BUTTON_IDS = [
   'Up', 'Down', 'Left', 'Right', 'Home',
 ] as const
 
-export type InputId = (typeof BUTTON_IDS)[number] | 'LStick' | 'RStick'
+export type InputId = (typeof BUTTON_IDS)[number] | 'LStick' | 'L4' | 'R4' | 'PL' | 'PR' | 'RStick'
 
 export interface PadLike {
   buttons: readonly { pressed: boolean; value: number }[]

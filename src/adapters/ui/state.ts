@@ -4,7 +4,7 @@ import type { ConfigRecord } from '../../domain/config-record'
 import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
 
-export interface Status {
+interface Status {
   tone: 'info' | 'ok' | 'error'
   text: string
 }

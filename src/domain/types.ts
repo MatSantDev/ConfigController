@@ -1,7 +1,7 @@
 // Formato do documento q o config.decode devolve: mesmo JSON do `u2ctl dump`, por isso snake_case.
 // Valor desconhecido vem em hex ("0xffffffff" = flash apagada), igual ao Python.
 
-export interface Range {
+interface Range {
   flag: string
   left_start: number
   left_end: number
