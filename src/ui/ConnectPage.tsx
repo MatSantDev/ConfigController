@@ -1,63 +1,29 @@
-import { useState } from 'react'
-import { diagnose, type HidLike, type Veredito } from '../hid/diagnose'
+import type { Controller } from './useController'
 
-interface Hid {
-  requestDevice(options: { filters: { vendorId: number }[] }): Promise<(HidLike & { open(): Promise<void>; close(): Promise<void> })[]>
-}
-
-const MENSAGENS: Record<Veredito, string> = {
-  ok: 'O canal de configuração foi encontrado.',
-  receptor: 'Só o receptor apareceu. Ligue o controle (botão Home) e procure de novo.',
-  'sem-canal': 'O controle apareceu, mas sem um canal de configuração conhecido. Copie o relatório abaixo.',
-  nenhum: 'Nenhum dispositivo foi escolhido. Se a janela estava vazia, confira se o controle está ligado, no cabo ou no receptor 2.4G.',
-}
-
-export function ConnectPage() {
-  const [result, setResult] = useState<{ mensagem: string; relatorio: string } | null>(null)
-  const hid = (navigator as Navigator & { hid?: Hid }).hid
-
-  async function search() {
-    try {
-      const devices = await hid!.requestDevice({ filters: [{ vendorId: 0x2dc8 }] })
-      const { veredito, relatorio } = diagnose(devices)
-      const abertura: string[] = []
-      for (const device of devices) {
-        try {
-          await device.open()
-          await device.close()
-          abertura.push('abrir: ok')
-        } catch (error) {
-          abertura.push(`abrir: falhou (${String(error)})`)
-        }
-      }
-      setResult({ mensagem: MENSAGENS[veredito], relatorio: [relatorio, ...abertura].filter(Boolean).join('\n') })
-    } catch (error) {
-      setResult({ mensagem: 'O navegador não deixou procurar o controle.', relatorio: String(error) })
-    }
-  }
-
-  if (!hid) {
-    return (
-      <main>
-        <p className="aviso">Este navegador não permite acessar o controle. Use o Chrome ou o Edge.</p>
-      </main>
-    )
-  }
-
+export function ConnectPage({ c }: { c: Controller }) {
+  const supported = 'hid' in navigator
   return (
     <main>
-      <p>Esta busca só identifica o controle. Nada é enviado nem gravado nele.</p>
-      <p>Ligue o controle, clique em procurar e escolha o dispositivo da 8BitDo na janela do navegador.</p>
-      <button className="acao" onClick={search}>Procurar controle</button>
-      {result && (
+      {!supported && <p className="aviso">Este navegador não permite acessar o controle. Use o Chrome ou o Edge.</p>}
+      {c.loaded ? (
         <>
-          <p className="aviso">{result.mensagem}</p>
-          {result.relatorio && (
-            <>
-              <pre className="cartao">{result.relatorio}</pre>
-              <button className="acao" onClick={() => navigator.clipboard.writeText(result.relatorio)}>Copiar relatório</button>
-            </>
-          )}
+          <p>{c.demo ? 'Você está no modo demonstração.' : 'Controle conectado.'} Escolha uma aba para configurar.</p>
+          <button type="button" className="secundario" disabled={c.busy} onClick={c.disconnect}>Desconectar</button>
+        </>
+      ) : (
+        <>
+          <p>Ligue o controle (cabo ou receptor 2.4G), clique em conectar e escolha o dispositivo da 8BitDo.</p>
+          <p className="nota">Conectar só lê. Nada é gravado sem você clicar em salvar.</p>
+          <div className="linha">
+            <button type="button" className="acao" disabled={!supported || c.busy} onClick={c.connect}>Conectar controle</button>
+            <button type="button" className="secundario" disabled={c.busy} onClick={c.connectDemo}>Ver em modo demonstração</button>
+          </div>
+        </>
+      )}
+      {c.status?.report && (
+        <>
+          <pre className="cartao">{c.status.report}</pre>
+          <button type="button" className="secundario" onClick={() => navigator.clipboard.writeText(c.status!.report!)}>Copiar relatório</button>
         </>
       )}
     </main>

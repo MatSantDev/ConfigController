@@ -1,17 +1,22 @@
+import { PROTOCOL_NAME } from '../input/recorder'
 import type { InputId, Snapshot } from '../input/snapshot'
 
-export function ControllerSvg({ snapshot }: { snapshot: Snapshot }) {
+export function ControllerSvg({ snapshot, selected, onSelect }: {
+  snapshot: Snapshot; selected?: string; onSelect?: (id: InputId) => void
+}) {
   const { active, left, right } = snapshot
-  const on = (id: InputId) => (active.has(id) ? 'tecla on' : 'tecla')
+  const on = (id: InputId) =>
+    ['tecla', active.has(id) && 'on', selected === (PROTOCOL_NAME[id] ?? id) && 'escolhida'].filter(Boolean).join(' ')
+  const pick = (id: InputId) => onSelect && { onClick: () => onSelect(id), style: { cursor: 'pointer' } }
 
   const round = (id: InputId, cx: number, cy: number, r: number, label: string) => (
-    <g className={on(id)}>
+    <g className={on(id)} {...pick(id)}>
       <circle cx={cx} cy={cy} r={r} />
       <text x={cx} y={cy}>{label}</text>
     </g>
   )
   const box = (id: InputId, x: number, y: number, w: number, h: number, label: string) => (
-    <g className={on(id)}>
+    <g className={on(id)} {...pick(id)}>
       <rect x={x} y={y} width={w} height={h} rx={8} />
       <text x={x + w / 2} y={y + h / 2}>{label}</text>
     </g>
@@ -19,7 +24,7 @@ export function ControllerSvg({ snapshot }: { snapshot: Snapshot }) {
   const stick = (move: InputId, click: InputId, cx: number, cy: number, pos: { x: number; y: number }, label: string) => (
     <g>
       <circle className={on(move)} cx={cx} cy={cy} r={42} />
-      <g className={on(click)}>
+      <g className={on(click)} {...pick(click)}>
         <circle cx={cx + pos.x * 18} cy={cy + pos.y * 18} r={24} />
         <text x={cx + pos.x * 18} y={cy + pos.y * 18}>{label}</text>
       </g>
