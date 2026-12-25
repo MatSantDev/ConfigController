@@ -1,0 +1,29 @@
+:root { color-scheme: dark; --fundo: #14161b; --painel: #1d2028; --linha: #363b47; --texto: #e8eaf0; --fraco: #9aa1b1; --destaque: #ff6a3d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 12px 24px; border-bottom: 1px solid var(--linha); }
+h1 { margin: 0; font-size: 18px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+nav { display: flex; gap: 8px; }
+nav button { background: none; color: var(--fraco); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 16px; font: inherit; cursor: pointer; }
+nav button[aria-current="page"] { color: var(--fundo); background: var(--destaque); border-color: var(--destaque); font-weight: 600; }
+main { max-width: 1040px; margin: 0 auto; padding: 20px 24px; }
+a { color: var(--destaque); }
+.colunas { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.colunas section { flex: 1 1 520px; min-width: 0; }
+aside, .cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; }
+aside { flex: 0 1 300px; min-height: 340px; }
+aside ol { margin: 0; padding-left: 22px; }
+aside li:first-child { color: var(--destaque); font-weight: 600; }
+.controle { width: 100%; height: auto; }
+.corpo { fill: var(--painel); stroke: var(--linha); stroke-width: 2; }
+.tecla circle, .tecla rect, circle.tecla { fill: #282c36; stroke: #4a5060; stroke-width: 2; }
+.tecla.on circle, .tecla.on rect, circle.tecla.on { fill: var(--destaque); stroke: #ffd2c4; }
+.tecla text { fill: var(--texto); font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.tecla.on text { fill: #1a0f0b; }
+.medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; font-variant-numeric: tabular-nums; }
+.medidas meter { width: 140px; }
+.status, .nota { color: var(--fraco); }
+.aviso { border-left: 4px solid var(--destaque); background: var(--painel); padding: 10px 14px; border-radius: 6px; }
+.manual { display: grid; gap: 14px; }
+.manual ul { margin: 0; padding-left: 20px; }
