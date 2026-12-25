@@ -10,7 +10,7 @@ const CLOSED_EVERY_MS = 5 * 60_000
 const FIRST_READ_MS = 3_000
 const READ_LIMIT_MS = 15_000
 
-export function createTray({ icon, page, mainWindow, openWindow, prepare }) {
+export function createTray({ icon, page, mainWindow, openWindow, prepare, updates = () => [] }) {
   const settings = join(app.getPath('userData'), 'bandeja.json')
   let keep = true
   try {
@@ -38,15 +38,18 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare }) {
           if (!keep && !mainWindow()) app.quit()
         },
       },
+      ...updates(),
       { label: 'Sair', click: () => app.quit() },
     ]))
   }
+
+  const notify = (title, content) => tray.displayBalloon({ title, content })
 
   function update(next) {
     level = next
     const low = lowWarning(level, warned)
     warned = low.warned
-    if (low.warn) tray.displayBalloon({ title: 'Bateria baixa', content: `O controle está com ${level}%.` })
+    if (low.warn) notify('Bateria baixa', `O controle está com ${level}%.`)
     render()
   }
 
@@ -93,6 +96,8 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare }) {
 
   return {
     keeps: () => keep,
+    render,
+    notify,
     windowOpened() {
       stopReading()
       clearTimeout(timer)

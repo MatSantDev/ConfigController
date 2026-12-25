@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24.15"
   },
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Configurador do controle 8BitDo Ultimate 2",
   "author": "ConfigController",
   "main": "electron/main.mjs",
@@ -15,11 +15,10 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "app": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win portable"
+    "dist": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -33,6 +32,8 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
@@ -46,17 +47,28 @@
       "electron/**",
       "!electron/*.test.mjs",
       "build/icon.png",
-      "LICENSE",
-      "!node_modules/**"
+      "LICENSE"
     ],
     "directories": {
       "output": "release"
     },
     "win": {
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "target": [
+        "portable",
+        "nsis"
+      ]
     },
     "portable": {
       "artifactName": "ConfiguradorUltimate2.exe"
+    },
+    "nsis": {
+      "artifactName": "ConfiguradorUltimate2-Instalador.exe"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "MatSantDev",
+      "repo": "ConfigController"
     }
   }
 }

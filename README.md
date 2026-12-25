@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.9.1**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.10.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -61,6 +61,26 @@ Não faz: atualizar firmware, parear receptor, outros modelos de controle, macro
 fora do modo XInput e interface em inglês. Também não liga nem desliga o turbo
 (é uma função do próprio controle) e não tem zona morta separada para horizontal
 e vertical (o controle guarda um início e um fim por analógico).
+
+## Instalar ou usar sem instalar
+
+| Arquivo | Para quê |
+|---|---|
+| `ConfiguradorUltimate2-Instalador.exe` | instala no seu usuário, sem pedir administrador, e **se atualiza sozinho** |
+| `ConfiguradorUltimate2.exe` | portátil: roda direto, sem instalar, e não se atualiza |
+
+Os dois não têm assinatura digital, então o Windows avisa antes de abrir. A
+versão instalada procura atualização ao abrir e a cada 6 horas, baixa sozinha e
+instala ao sair (ou na hora, pelo menu do ícone na bandeja).
+
+### Publicar uma versão
+
+1. Suba o número em `package.json` e rode `npm run dist`.
+2. No GitHub, crie uma release com a tag `v` + número (ex.: `v0.10.0`).
+3. Anexe de `release/`: os dois `.exe`, o
+   `ConfiguradorUltimate2-Instalador.exe.blockmap` e o `latest.yml`. Sem o
+   `latest.yml` ninguém recebe a atualização.
+4. Publique (rascunho e pré-release não contam).
 
 ## A tela em branco do `index.html`
 

@@ -5,12 +5,33 @@ import { fileURLToPath } from 'node:url'
 import { freePath } from './free-path.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { createTray } from './tray.mjs'
+import { canUpdate, createUpdater, updateLabel } from './update.mjs'
 
 const page = fileURLToPath(new URL('../dist/index.html', import.meta.url))
 const icon = fileURLToPath(new URL('../build/icon.png', import.meta.url))
 
 let main = null
 let tray = null
+let updater = null
+// esperando a janela fechar para instalar
+let installing = false
+
+// fecha a janela antes: com alterações não gravadas a pessoa ainda pode desistir
+function installUpdate() {
+  if (!main) return updater.install()
+  installing = true
+  main.close()
+}
+
+function updateItems() {
+  if (!updater) return []
+  const state = updater.state()
+  return [{
+    label: updateLabel(state),
+    enabled: state.status === 'idle' || state.status === 'ready',
+    click: () => (state.status === 'ready' ? installUpdate() : updater.check()),
+  }]
+}
 
 // o mesmo acesso ao controle vale para a janela e para a leitura oculta da bateria
 function allowController({ webContents: { session } }) {
@@ -43,7 +64,8 @@ function createWindow() {
   tray?.windowOpened()
   win.on('closed', () => {
     main = null
-    if (tray.keeps()) tray.windowClosed()
+    if (installing) updater.install()
+    else if (tray.keeps()) tray.windowClosed()
     else app.quit()
   })
   const { session } = win.webContents
@@ -66,6 +88,7 @@ function createWindow() {
       cancelId: 1,
     })
     if (choice === 0) event.preventDefault()
+    else installing = false
   })
 
   // o app é uma página só: links externos vão para o navegador do sistema
@@ -88,7 +111,11 @@ else {
   })
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController })
+    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems })
+    if (canUpdate({ packaged: app.isPackaged, env: process.env })) {
+      updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content) })
+      tray.render()
+    }
     createWindow()
   })
   // sem isto o Electron encerra ao fechar a última janela; quem decide é o 'closed' da janela
