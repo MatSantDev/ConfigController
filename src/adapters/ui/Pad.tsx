@@ -1,9 +1,9 @@
 // Controle em SVG no traço do app desktop. Com onJump ganha as legendas, cada uma leva pro campo dela.
-// Com input acende o q tá apertado; com onPress (demo) o ponteiro aperta.
+// Com input acende o q tá apertado.
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { IDLE } from '../../domain/live-input'
-import { ledFrame } from '../../domain/led'
+import { ledArcStart, ledFrame } from '../../domain/led'
 import type { Slot } from '../../domain/types'
 import type { LiveInput, LivePart } from '../../domain/live-input'
 import type { InputDrain } from '../../application/ports'
@@ -46,7 +46,7 @@ function LedRings({ theme, slot }: Leds) {
   return (
     <g className="leds">
       {STICKS.flatMap(([x, y], stick) => Array.from({ length: 12 }, (_, i) => (
-        <path key={`${stick}-${i}`} d={arc(x, y, 42, 92 - 30 * i, 22)} style={{ stroke: frame[stick * 12 + i] ?? 'transparent' }} />
+        <path key={`${stick}-${i}`} d={arc(x, y, 42, ledArcStart(i), 22)} style={{ stroke: frame[stick * 12 + i] ?? 'transparent' }} />
       )))}
     </g>
   )
@@ -55,22 +55,19 @@ function LedRings({ theme, slot }: Leds) {
 interface Live {
   input: LiveInput
   leds?: Leds
-  held: Part | null
-  onPress?: (part: Part | null) => void
 }
 
-function Drawing({ input, leds, held, onPress }: Live) {
-  const on = (p: Part) => p === held || (input.pressed as readonly Part[]).includes(p)
+function Drawing({ input, leds }: Live) {
+  const on = (p: Part) => (input.pressed as readonly Part[]).includes(p)
   const key = (p: Part, lit: boolean, cls = '') => ({
     'data-part': p,
     className: `${cls} key${lit ? ' lit' : ''}`.trim(),
-    ...(onPress && { onPointerDown: () => onPress(p), onPointerUp: () => onPress(null), onPointerLeave: () => onPress(null) }),
   })
   return (
     <g transform={`translate(${OX} 0)`}>
       {TRIGGERS.map((p, i) => {
         const part = TRIGGER_PARTS[i] as Part
-        const v = held === part ? 1 : i ? input.rt : input.lt
+        const v = i ? input.rt : input.lt
         // id fixo: só tem um desenho na tela por vez
         const clip = `pad-fill-${part}`
         return (
@@ -131,9 +128,9 @@ function Drawing({ input, leds, held, onPress }: Live) {
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 
-export function Pad({ onJump, input = IDLE, leds, held = null, onPress }: Partial<Live> & { onJump?: (c: Callout) => void }) {
-  const live = { input, leds, held, onPress }
-  const cls = onPress ? 'pad press' : 'pad'
+export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (c: Callout) => void }) {
+  const live = { input, leds }
+  const cls = 'pad'
   if (!onJump) {
     return (
       <svg className={cls} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
@@ -172,9 +169,8 @@ export function Pad({ onJump, input = IDLE, leds, held = null, onPress }: Partia
 }
 
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, demo = false, leds, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; leds?: Leds; onJump?: (c: Callout) => void }) {
+export function LivePad({ source, leds, onJump }: { source: Pick<InputDrain, 'onInput'>; leds?: Leds; onJump?: (c: Callout) => void }) {
   const [input, setInput] = useState(IDLE)
-  const [held, setHeld] = useState<Part | null>(null)
 
   useEffect(() => {
     let frame = 0
@@ -192,5 +188,5 @@ export function LivePad({ source, demo = false, leds, onJump }: { source: Pick<I
     }
   }, [source])
 
-  return <Pad onJump={onJump} input={input} leds={leds} held={held} onPress={demo ? setHeld : undefined} />
+  return <Pad onJump={onJump} input={input} leds={leds} />
 }

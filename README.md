@@ -8,7 +8,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.2.1**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.3.1**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -33,7 +33,8 @@ Downloads, sem perguntar.
 
 - Remapeia os botões, inclusive L4, R4, PL e PR, com combos como `A+B`
 - Analógicos, gatilhos, vibração, giroscópio
-- Luzes: tema, cores, cada um dos 24 LEDs e prévia animada no desenho
+- Luzes: tema, cores, cada um dos 24 LEDs, em
+  um círculo por analógico, e prévia animada no desenho
 - Macros: gravar pelo controle, capturar, reordenar e duplicar passos
 - Três perfis, com indicação do que está ativo no controle
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
@@ -43,7 +44,8 @@ Downloads, sem perguntar.
   controle
 - Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste
 - Teste de vibração e botão para voltar cada categoria ao padrão
-- Aviso quando um botão está em turbo e indicação de macro ativa em cada botão
+- Marca na lista o botão que está em turbo, depois de segurado uma vez (se dois
+  botões mandam a mesma saída, pergunta qual foi), e indicação de macro ativa em cada botão
 - Indicação do modo (XInput ou DInput) no topo
 - Manual do controle, com o que cada botão faz
 
@@ -64,9 +66,8 @@ não existir, gere-a (abaixo).
 
 1. Ligue o controle no cabo ou no receptor 2.4G, em modo XInput.
 2. Feche o Ultimate Software V2.
-3. Clique em **Conectar controle** e escolha o 8BitDo na janela.
-
-**Abrir modo demo** mostra todas as telas sem controle nenhum.
+3. Clique em **Conectar controle** e escolha o 8BitDo na janela. Depois disso o
+   app conecta sozinho quando o controle é ligado.
 
 ## Programa de Windows
 
@@ -75,7 +76,8 @@ npm run dist
 ```
 
 Gera `release/ConfiguradorUltimate2.exe`, que abre com dois cliques, sem
-navegador nem instalação. **Conectar controle** escolhe o 8BitDo sozinho. O
+navegador nem instalação. O app conecta sozinho quando o controle
+está ligado. O
 arquivo não tem assinatura digital, então o Windows pode mostrar um aviso em
 outro PC. Para abrir sem gerar o `.exe`, use `npm run app`.
 

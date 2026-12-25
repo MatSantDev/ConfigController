@@ -11,12 +11,12 @@ describe('browserWiring', () => {
     expect(browserWiring({ hid: {} } as Navigator).supported).toBe(true)
   })
 
-  it('demo liga a sessão no controle simulado', async () => {
-    const opened = browserWiring({} as Navigator, FAST).openDemo()
-    expect(opened.demo).toBe(true)
-    const snap = await opened.session.connect()
-    expect(snap.record.toDoc().slots[0].name).toBe('Demo')
-    await opened.session.disconnect()
+  it('controle já autorizado: abre sozinho o que tem canal de config, menos o receptor sozinho', async () => {
+    const device = (productId: number) => ({ vendorId: 0x2dc8, productId, collections: [{ usagePage: 0xff7a }] })
+    const nav = (list: unknown[]) => ({ hid: { getDevices: async () => list } }) as unknown as Navigator
+    expect(await browserWiring(nav([])).openKnown()).toBeNull()
+    expect(await browserWiring(nav([device(0x6013)])).openKnown()).toBeNull()
+    expect(await browserWiring(nav([device(0x6013), device(0x310b)])).openKnown()).not.toBeNull()
   })
 
   it('controle de verdade: null se a pessoa cancelar o seletor', async () => {
@@ -33,7 +33,6 @@ describe('browserWiring', () => {
     const getGamepads = vi.fn(() => [])
     const nav = { hid: { requestDevice: async () => [device] }, getGamepads } as unknown as Navigator
     const opened = await browserWiring(nav, { ...FAST, timeoutMs: 50 }).openReal()
-    expect(opened?.demo).toBe(false)
     const pending = opened?.session.connect().catch((e: Error) => e.name)
     await vi.advanceTimersByTimeAsync(100)
     // ninguém responde do outro lado, mas o dreno rodou durante a tentativa

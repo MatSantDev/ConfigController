@@ -5,7 +5,7 @@ import { ConfigRecord } from '../../domain/config-record'
 import { demoRecord } from '../demo'
 
 const snap = { info: { firmware: 110, beta: 0, devicePid: 0x6012 }, record: ConfigRecord.fromBytes(demoRecord()), theme: 2 }
-const loaded = (): State => reducer(initial, { type: 'loaded', snap, demo: true, text: 'lido' })
+const loaded = (): State => reducer(initial, { type: 'loaded', snap, text: 'lido' })
 
 describe('reducer', () => {
   it('começa desconectado e parado', () => {
@@ -18,7 +18,7 @@ describe('reducer', () => {
 
   it('loaded copia o documento do registro e o tema', () => {
     const s = loaded()
-    expect(s).toMatchObject({ phase: 'ready', demo: true, theme: 2, status: { tone: 'ok', text: 'lido' } })
+    expect(s).toMatchObject({ phase: 'ready', theme: 2, status: { tone: 'ok', text: 'lido' } })
     expect(s.doc?.slots[0].name).toBe('Demo')
   })
 

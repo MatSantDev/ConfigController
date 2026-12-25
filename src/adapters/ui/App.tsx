@@ -1,5 +1,5 @@
 // Driving adapter: a tela só chama os casos de uso da ConfigSession e guarda edição no reducer.
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot, Status } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
@@ -11,6 +11,8 @@ import { Editor, activeProfile, firmware } from './Editor'
 import { Macros } from './Macros'
 import { ManualPage } from './ManualPage'
 import { TestView } from './TestView'
+import { TurboWatcher } from './TurboCard'
+import type { InputId } from '../../input/snapshot'
 import type { Backup } from '../../application/backup'
 import type { MacroDraft } from '../../domain/macros'
 import { ICONS } from './icons'
@@ -19,7 +21,7 @@ import type { Callout, PanelKey } from './pad-geometry'
 import { Review } from './Review'
 import { SavePage } from './SavePage'
 import { initial, reducer } from './state'
-import { NoChannelError, type Wiring } from './wiring'
+import { NoChannelError, type Opened, type Wiring } from './wiring'
 import './styles.css'
 import { useControllerMode } from './useControllerMode'
 import { Version } from './Version'
@@ -27,6 +29,8 @@ import { Version } from './Version'
 // espera parar de mexer antes de gravar sozinho
 const AUTO_MS = 1000
 const POLL_MS = 2500
+// quantas vezes tentar sozinho antes de esperar o clique
+const AUTO_TRIES = 5
 const AUTO_KEY = 'salvar-auto'
 // criar, apagar ou refazer um perfil inteiro sempre pede revisão
 const needsReview = (changed: ReadonlySet<string>) =>
@@ -58,7 +62,7 @@ function flipTheme() {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[next]))
 }
 
-function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; onConnect: (demo: boolean) => void }) {
+function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; onConnect: () => void }) {
   const { supported } = wiring
   return (
     <section className="hero">
@@ -73,16 +77,16 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
         {!supported && (
           <p role="alert" id="no-webhid" className="warn">
             {ICONS.alert}
-            <span>Seu navegador não tem WebHID. Use Chrome ou Edge no computador para falar com o controle, ou abra o modo demo.</span>
+            <span>Seu navegador não tem WebHID. Use Chrome ou Edge no computador para falar com o controle.</span>
           </p>
         )}
         <div className="cta">
           <button type="button" className="primary big" disabled={busy || !supported} aria-describedby={supported ? undefined : 'no-webhid'}
-            onClick={() => onConnect(false)}>
+            onClick={onConnect}>
             {ICONS.link}Conectar controle
           </button>
-          <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Abrir modo demo</button>
         </div>
+        {supported && <p className="hint">Depois de autorizado uma vez, o app conecta sozinho quando você liga o controle.</p>}
         <details className="udev">
           <summary>Linux: o Chrome precisa da regra udev</summary>
           <p>Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:</p>
@@ -105,6 +109,10 @@ export function App({ wiring }: { wiring: Wiring }) {
   const backedUp = useRef(false)
   const [live, setLive] = useState<Status | null>(null)
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem(AUTO_KEY) === '1')
+  const [turbo, setTurbo] = useState<ReadonlySet<InputId>>(new Set())
+  const [turboPicks, setTurboPicks] = useState<ReadonlyMap<InputId, string>>(new Map())
+  const present = useRef<Opened['present']>(undefined)
+  const tries = useRef(0)
   const busy = s.phase === 'busy'
   const snap = s.snap
 
@@ -142,19 +150,46 @@ export function App({ wiring }: { wiring: Wiring }) {
     }
   }
 
-  const connect = (demo: boolean) => run('Conectando e lendo a configuração…', async () => {
-    setReport('')
-    const opened = demo ? wiring.openDemo() : await wiring.openReal()
-    if (!opened) return dispatch({ type: 'failed', text: 'Nenhum controle escolhido. Clique em Conectar controle de novo e escolha o 8BitDo na lista.' })
+  async function start(opened: Opened) {
     const read = await opened.session.connect()
+    // conectou: depois de desconectar, só volta sozinho se o controle for desligado e ligado
+    tries.current = AUTO_TRIES
     backedUp.current = false
+    present.current = opened.present
     setSession(opened.session)
-    dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Configuração lida do controle.' })
+    dispatch({ type: 'loaded', snap: read, text: 'Configuração lida do controle.' })
+  }
+
+  const connect = () => run('Conectando e lendo a configuração…', async () => {
+    setReport('')
+    const opened = await wiring.openReal()
+    if (!opened) return dispatch({ type: 'failed', text: 'Nenhum controle escolhido. Clique em Conectar controle de novo e escolha o 8BitDo na lista.' })
+    await start(opened)
   })
+
+  // ligou o controle, entra direto na configuração
+  useEffect(() => {
+    if (session || busy) return
+    let stop = false
+    const look = () => void wiring.openKnown().then((opened) => {
+      if (stop) return
+      if (!opened) tries.current = 0
+      else if (tries.current < AUTO_TRIES) {
+        tries.current++
+        void run('Controle encontrado, lendo a configuração…', () => start(opened))
+      }
+    }, () => {})
+    look()
+    const timer = setInterval(look, POLL_MS)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [wiring, session, busy])
 
   const reread = () => run('Relendo do controle…', async () => {
     const read = await (session as ConfigSession).readConfig()
-    dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Configuração relida, edições locais descartadas.' })
+    dispatch({ type: 'loaded', snap: read, text: 'Configuração relida, edições locais descartadas.' })
   })
 
   // o plano é puro (só compara registro), dá pra montar a cada render e contar o q tá staged
@@ -177,7 +212,7 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   // antes da primeira gravação de cada conexão, baixa uma cópia do que está no controle
   async function firstBackup() {
-    if (backedUp.current || s.demo) return
+    if (backedUp.current) return
     await downloadBackup('backup-ultimate2-antes-de-gravar.json')
     backedUp.current = true
   }
@@ -189,11 +224,11 @@ export function App({ wiring }: { wiring: Wiring }) {
       await firstBackup()
       try {
         const out = await job(sess, snap as Snapshot)
-        dispatch({ type: 'loaded', snap: { ...(snap as Snapshot), ...out }, demo: s.demo, text: done })
+        dispatch({ type: 'loaded', snap: { ...(snap as Snapshot), ...out }, text: done })
       } catch (e) {
         // se nem reler der certo, o erro que interessa ainda é o primeiro
         const read = await sess.readConfig().catch(() => null)
-        if (read) dispatch({ type: 'loaded', snap: read, demo: s.demo, text: '' })
+        if (read) dispatch({ type: 'loaded', snap: read, text: '' })
         throw e
       }
     })
@@ -233,11 +268,37 @@ export function App({ wiring }: { wiring: Wiring }) {
     return () => clearTimeout(timer)
   }, [autoSave, s.doc, s.theme, s.phase])
 
-  const disconnect = () => run('Desconectando…', async () => {
-    await (session as ConfigSession).disconnect()
+  async function leave(text?: string) {
+    // se o aparelho já sumiu, fechar o canal pode falhar: sai assim mesmo
+    await (session as ConfigSession).disconnect().catch(() => {})
     setSession(null)
-    dispatch({ type: 'disconnected' })
-  })
+    setTurbo(new Set())
+    setTurboPicks(new Map())
+    setView('config')
+    dispatch({ type: 'disconnected', text })
+  }
+
+  const disconnect = () => run('Desconectando…', () => leave())
+
+  // marca apagada leva junto a escolha de qual botão era
+  const changeTurbo = useCallback((next: ReadonlySet<InputId>) => {
+    setTurbo(next)
+    setTurboPicks((picks) => new Map([...picks].filter(([id]) => next.has(id))))
+  }, [])
+
+  function pickTurbo(id: InputId, button: string | null) {
+    setTurboPicks((picks) => {
+      const next = new Map(picks)
+      if (button) next.set(id, button)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  function saveNow() {
+    if (pending && 'plan' in pending) dispatch({ type: 'review', plan: pending.plan })
+    else setView('save')
+  }
 
   function onJump(c: Callout) {
     setPanel(c.panel)
@@ -250,6 +311,26 @@ export function App({ wiring }: { wiring: Wiring }) {
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
   const review = s.phase === 'review'
   const activeSlot = live?.slot ?? (snap ? doc.cur_slot : null)
+
+  // controle desligado ou tirado: volta para a tela inicial e fica esperando ele voltar
+  useEffect(() => {
+    if (!session || busy) return
+    let stop = false
+    const timer = setInterval(() => void present.current?.().then((there) => {
+      if (stop || there) return
+      stop = true
+      tries.current = 0
+      void leave(unsaved ? 'Controle desligado. As alterações não gravadas foram descartadas.' : 'Controle desligado. Ligue de novo para continuar.')
+    }, () => {}), POLL_MS)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [session, busy, unsaved])
+
+  // outro perfil ou outro mapeamento gravado: a saída percebida já não diz de qual botão veio
+  const playing = snap && activeSlot !== null && activeSlot < 3 ? JSON.stringify(snap.record.toDoc().slots[activeSlot as ProfileIndex].mapping) : ''
+  useEffect(() => changeTurbo(new Set()), [playing])
 
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
@@ -291,9 +372,7 @@ export function App({ wiring }: { wiring: Wiring }) {
         </button>
       </header>
 
-      {s.demo && (
-        <p className="demo" inert={review}>{ICONS.flask}<span><strong>Modo demo:</strong> controle simulado, nada vai para o controle.</span></p>
-      )}
+      {snap && <TurboWatcher found={turbo} onChange={changeTurbo} />}
 
       <main id="conteudo" inert={review}>
         {view === 'test' ? <TestView /> : view === 'manual' ? <ManualPage /> : !snap ? (
@@ -319,17 +398,23 @@ export function App({ wiring }: { wiring: Wiring }) {
               {activeSlot !== s.profile && (
                 <p className="warn">{`O ${profileLabel(s.profile)} não é o perfil ativo no controle: o que você mudar só vale depois de ativá-lo no botão de perfil (o oval abaixo do Home).`}</p>
               )}
-              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} leds={{ theme: s.theme, slot: doc.slots[s.profile] }} />
-              <p className="hint">{s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}</p>
+              <LivePad source={session as ConfigSession} onJump={onJump} leds={{ theme: s.theme, slot: doc.slots[s.profile] }} />
+              <p className="hint">Aperte os botões do controle: eles acendem aqui.</p>
               <p className="link-pill">
-                {s.demo ? ICONS.flask : ICONS.link}
-                <span>{s.demo ? 'Controle simulado' : 'Conectado via WebHID'}</span>
+                {ICONS.link}
+                <span>Conectado via WebHID</span>
               </p>
             </section>
             <fieldset className="bloqueio" disabled={busy}>
+            {unsaved && !autoPlan && (
+              <div className="card pendbar">
+                <span>Há alterações só na tela, ainda não gravadas no controle.</span>
+                <button type="button" className="primary" onClick={saveNow}>Revisar e gravar</button>
+              </div>
+            )}
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed}
               macros={<Macros session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} />}
-              autoSave={autoSave} onAutoSave={changeAutoSave}
+              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow}
               backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
             </fieldset>
           </>

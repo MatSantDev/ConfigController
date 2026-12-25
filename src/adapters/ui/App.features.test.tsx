@@ -11,13 +11,13 @@ const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
 async function demo(t = new DemoTransport()) {
   const wiring: Wiring = {
     supported: true,
-    openDemo: () => ({ session: new ConfigSession(t, t, FAST), demo: true }),
-    openReal: async () => null,
+    openKnown: async () => null,
+    openReal: async () => ({ session: new ConfigSession(t, t, FAST) }),
     onInput: () => () => {},
   }
   const user = userEvent.setup()
   render(<App wiring={wiring} />)
-  await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+  await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
   await screen.findByText('Configuração lida do controle.')
   return { t, user }
 }

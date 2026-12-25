@@ -12,7 +12,7 @@ export interface HidLike {
 export type Veredito = 'ok' | 'receptor' | 'sem-canal' | 'nenhum'
 
 const CONFIG_PAGES = [0xff7a, 0xffa0]
-const DONGLE_PID = 0x6013
+export const DONGLE_PID = 0x6013
 
 const hex = (n: number | undefined, width: number) => `0x${(n ?? 0).toString(16).padStart(width, '0')}`
 const ids = (reports: readonly { reportId?: number }[] = []) => reports.map((r) => hex(r.reportId, 2)).join(' ') || '-'

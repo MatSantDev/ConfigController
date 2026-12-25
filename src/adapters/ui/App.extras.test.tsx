@@ -11,8 +11,8 @@ function setup(over: Partial<Wiring> = {}) {
   const t = new DemoTransport()
   const wiring: Wiring = {
     supported: true,
-    openDemo: () => ({ session: new ConfigSession(t, t, FAST), demo: true }),
-    openReal: async () => null,
+    openKnown: async () => null,
+    openReal: async () => ({ session: new ConfigSession(t, t, FAST) }),
     onInput: () => () => {},
     ...over,
   }
@@ -25,7 +25,7 @@ const click = (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) 
 
 async function demo() {
   const ctx = setup()
-  await click(ctx.user, 'Abrir modo demo')
+  await click(ctx.user, 'Conectar controle')
   await screen.findByText('Configuração lida do controle.')
   return ctx
 }

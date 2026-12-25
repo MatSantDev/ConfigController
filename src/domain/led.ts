@@ -19,3 +19,7 @@ export function ledFrame(theme: number | null, slot: Slot, t: number): (string |
     return null
   })
 }
+
+// onde o arco do LED i (0 a 11) começa, em graus anti-horários a partir da direita; cada um tem 22.
+// Conferido no controle real: o primeiro fica embaixo.
+export const ledArcStart = (i: number) => 272 - 30 * i

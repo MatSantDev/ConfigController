@@ -11,7 +11,6 @@ interface Status {
 
 export interface State {
   phase: 'idle' | 'busy' | 'ready' | 'review'
-  demo: boolean
   snap: Snapshot | null
   doc: ConfigDoc | null
   theme: number | null
@@ -22,11 +21,11 @@ export interface State {
 
 export type Action =
   | { type: 'busy'; text: string }
-  | { type: 'loaded'; snap: Snapshot; demo: boolean; text: string }
+  | { type: 'loaded'; snap: Snapshot; text: string }
   | { type: 'failed'; text: string }
   // terminou sem mexer no controle nem nas edições
   | { type: 'done'; text: string }
-  | { type: 'disconnected' }
+  | { type: 'disconnected'; text?: string }
   | { type: 'profile'; index: ProfileIndex }
   | { type: 'edit'; fn: (doc: ConfigDoc) => void }
   | { type: 'theme'; theme: number }
@@ -35,20 +34,20 @@ export type Action =
   | { type: 'cancel' }
   | { type: 'written'; record: ConfigRecord; theme: number | null }
 
-export const initial: State = { phase: 'idle', demo: false, snap: null, doc: null, theme: null, profile: 0, plan: null, status: null }
+export const initial: State = { phase: 'idle', snap: null, doc: null, theme: null, profile: 0, plan: null, status: null }
 
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'busy':
       return { ...s, phase: 'busy', status: { tone: 'info', text: a.text } }
     case 'loaded':
-      return { ...s, phase: 'ready', demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
+      return { ...s, phase: 'ready', snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'done':
       return { ...s, phase: 'ready', status: { tone: 'ok', text: a.text } }
     case 'disconnected':
-      return { ...initial, status: { tone: 'info', text: 'Desconectado.' } }
+      return { ...initial, status: { tone: 'info', text: a.text ?? 'Desconectado.' } }
     case 'profile':
       return { ...s, profile: a.index }
     case 'edit': {

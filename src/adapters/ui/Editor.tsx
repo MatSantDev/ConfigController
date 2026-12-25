@@ -7,7 +7,10 @@ import { COMBO_KEYS, KEYCODES, comboCode, defaultSlot } from '../../domain/recor
 import { resetSection, type Section } from '../../domain/reset'
 import { LiveStick } from './LiveStick'
 import { RumbleTest } from './RumbleTest'
-import { TurboCard } from './TurboCard'
+import { TurboCard, outputName, type Turbo } from './TurboCard'
+import { turboSources } from '../../domain/turbo'
+import { LedRing } from './LedRing'
+import type { InputId } from '../../input/snapshot'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -47,9 +50,16 @@ interface Props {
   backup?: ReactNode
   autoSave: boolean
   onAutoSave: (on: boolean) => void
+  turbo: ReadonlySet<InputId>
+  // o botão que a pessoa disse ser o do turbo, quando mais de um manda a mesma saída
+  turboPicks: ReadonlyMap<InputId, string>
+  onTurboPick: (id: InputId, button: string | null) => void
+  // perfil que o controle está usando agora
+  activeSlot: number
+  onSave: () => void
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -64,14 +74,24 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
       </button>
     </div>
   )
+  // vale o que está gravado no perfil ativo, não o que está só na tela
+  const recorded = (state.snap as Snapshot).record.toDoc()
+  const playing = activeSlot < 3 ? recorded.slots[activeSlot] : undefined
+  const turbos: Turbo[] = [...turbo].map((id) => {
+    const output = outputName(id, recorded.gamepad_mode)
+    const candidates = turboSources(playing?.flag === 'enabled' ? playing.mapping : null, output)
+    const pick = turboPicks.get(id)
+    const button = candidates.length === 1 ? candidates[0]! : pick && candidates.includes(pick) ? pick : null
+    return { id, output, candidates, button }
+  })
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} onMacros={() => onPanel('macros')} />,
+    buttons: () => <Buttons {...ctx} turbos={turbos} onTurboPick={onTurboPick} marked={activeSlot > 2 || activeSlot === n} onMacros={() => onPanel('macros')} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
     profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
-    gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} />,
+    gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} onSave={onSave} />,
     macros: () => macros,
   }
 
@@ -106,7 +126,11 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty, onMacros }: Ctx & { onMacros: () => void }) {
+type ButtonsProps = Ctx & { onMacros: () => void; turbos: Turbo[]; onTurboPick: (id: InputId, button: string | null) => void; marked: boolean }
+
+const buttonName = (b: string) => ALIAS[b as Button]?.[0] ?? b
+
+function Buttons({ slot, edit, dirty, onMacros, turbos, onTurboPick, marked }: ButtonsProps) {
   const [open, setOpen] = useState<Button | null>(null)
   // macro q o controle realmente toca neste botão (Menu é o mesmo botão que Start)
   const macroOn = (b: Button) => {
@@ -124,7 +148,7 @@ function Buttons({ slot, edit, dirty, onMacros }: Ctx & { onMacros: () => void }
   })
   return (
     <div className="groups">
-      <TurboCard />
+      <TurboCard turbos={turbos} label={buttonName} onPick={onTurboPick} />
       {GROUPS.map(([group, buttons]) => (
         <fieldset key={group} className="card">
           <legend>{group}</legend>
@@ -148,6 +172,7 @@ function Buttons({ slot, edit, dirty, onMacros }: Ctx & { onMacros: () => void }
                   {`Macro ${macro.number} ativa em ${alias?.[0] ?? b}${macro.name ? `: ${macro.name}` : ''}`}
                 </button>
               )}
+              {marked && turbos.some((t) => t.button === b) && <p className="turbo-badge">{`Turbo ligado em ${alias?.[0] ?? b}`}</p>}
               {open === b && (
                 <div className="chips" role="group" aria-label={`Combo de ${alias?.[0] ?? b}`}>
                   {Object.keys(COMBO_KEYS).map((k) => (
@@ -317,22 +342,19 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
         <Slider id="hot-speed" label="Velocidade" max={15} value={slot.led_hotwheel.speed} changed={dirty('led_hotwheel/speed')}
           onChange={(v) => edit((s) => void (s.led_hotwheel.speed = Math.min(15, Math.max(1, v))))} />
       </div>
-      <div className="card">
+      <div className="card wide">
         <h3>Cor fixa</h3>
         <div className="color-row">
           <input id="led-single" type="color" value={slot.led_single.colors[0] ?? '#000000'}
             onChange={(e) => edit((s) => void (s.led_single.colors = s.led_single.colors.map(() => e.target.value)))} />
           <label htmlFor="led-single">Cor de todos os LEDs</label>
         </div>
-        {[0, 12].map((first) => (
-          <fieldset key={first} className="led-ring">
-            <legend>{`Anel ${first / 12 + 1}`}</legend>
-            {slot.led_single.colors.slice(first, first + 12).map((c, i) => (
-              <input key={i} type="color" aria-label={`LED ${first + i + 1}`} title={`LED ${first + i + 1}`} value={c}
-                {...mark(dirty(`led_single/colors/${first + i}`))} onChange={(e) => edit((s) => void (s.led_single.colors[first + i] = e.target.value))} />
-            ))}
-          </fieldset>
-        ))}
+        <div className="led-rings">
+          {['Analógico esquerdo', 'Analógico direito'].map((name, ring) => (
+            <LedRing key={name} name={name} first={ring * 12} colors={slot.led_single.colors} dirty={(i) => dirty(`led_single/colors/${i}`)}
+              onChange={(i, color) => edit((s) => void (s.led_single.colors[i] = color))} />
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -361,7 +383,7 @@ function Rumble({ slot, edit, dirty }: Ctx) {
   )
 }
 
-function Gyro({ slot, edit, dirtyGyro }: Ctx & { dirtyGyro: boolean }) {
+function Gyro({ slot, edit, dirtyGyro, onSave }: Ctx & { dirtyGyro: boolean; onSave: () => void }) {
   const { snapshot } = useGamepad()
   const g = slot.sixaxis
   const type = gyroType(g)
@@ -371,13 +393,19 @@ function Gyro({ slot, edit, dirtyGyro }: Ctx & { dirtyGyro: boolean }) {
         <h3>Usar o movimento como</h3>
         <Segmented name="gyro-type" value={type} onChange={(v) => edit((s) => setGyroType(s, v))}
           options={[[0, 'Desligado'], [1, 'Analógico direito'], [2, 'Analógico esquerdo']] as const} />
+        <p className="hint">Inclinar o controle passa a mexer um analógico, bom para mirar em jogos. Escolha o analógico e o botão que ativa, grave no controle e incline segurando o botão.</p>
       </div>
       {type !== 0 && (
         <>
           <div className="card">
             <h3>Testar o giroscópio</h3>
             <LiveStick x={snapshot[type === 1 ? 'right' : 'left'].x} y={snapshot[type === 1 ? 'right' : 'left'].y} />
-            {dirtyGyro && <p className="warn">Grave antes de testar: o controle ainda usa a configuração anterior.</p>}
+            {dirtyGyro && (
+              <div className="warn">
+                <span>Grave antes de testar: o controle ainda usa a configuração anterior.</span>
+                <button type="button" className="primary" onClick={onSave}>Gravar agora</button>
+              </div>
+            )}
             <p className="hint">{`Segure o botão de ativação (no modo liga/desliga, aperte uma vez) e incline o controle: o ponto do analógico ${type === 1 ? 'direito' : 'esquerdo'} deve se mover.`}</p>
           </div>
           <div className="card">
@@ -439,7 +467,7 @@ function Profile({ slot, edit, state, backup, onDefaults, autoSave, onAutoSave }
           <dt>Tema de LED</dt>
           <dd>{themeLabel(snap.theme)}</dd>
         </dl>
-        {!state.demo && <p className="hint">Com a sessão aberta, a página fica lendo o controle para ele atender a configuração.</p>}
+        <p className="hint">Com a sessão aberta, a página fica lendo o controle para ele atender a configuração.</p>
       </section>
     </div>
   )

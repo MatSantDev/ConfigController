@@ -1,11 +1,10 @@
-// Raiz de composição: liga os adapters de verdade (ou o demo) nos casos de uso.
+// Raiz de composição: liga os adapters de verdade nos casos de uso.
 import { ConfigSession } from '../../application/config-session'
 import type { LinkOpts } from '../../application/link'
-import { DemoTransport } from '../demo'
 import { GamepadDrain } from '../gamepad-drain'
 import { WebHidTransport, requestDevices, isConfigInterface, webHidSupported } from '../webhid'
 import type { InputDrain } from '../../application/ports'
-import { diagnose } from '../../hid/diagnose'
+import { DONGLE_PID, diagnose } from '../../hid/diagnose'
 
 const WHY = {
   receptor: 'Só o receptor apareceu. Ligue o controle (botão Home) e conecte de novo.',
@@ -24,30 +23,38 @@ export class NoChannelError extends Error {
 
 export interface Opened {
   session: ConfigSession
-  demo: boolean
+  // false quando o controle foi desligado ou tirado; sem isso, considera presente
+  present?(): Promise<boolean>
 }
 
 export interface Wiring {
   supported: boolean
-  openDemo(): Opened
+  // controle já autorizado e ligado, sem abrir janela de escolha; null se não houver
+  openKnown(): Promise<Opened | null>
   openReal(): Promise<Opened | null>
   // tela inicial, antes de qualquer sessão: só o gamepad q o navegador já enxerga
   onInput: InputDrain['onInput']
 }
 
 export function browserWiring(nav: Navigator = navigator, opts: Partial<LinkOpts> = {}): Wiring {
+  const open = (device: HIDDevice): Opened => ({
+    session: new ConfigSession(new WebHidTransport(device), new GamepadDrain(() => nav.getGamepads()), opts),
+    // ao desligar, o aparelho some da lista (pelo receptor, ele vira outro)
+    present: async () => (await nav.hid.getDevices?.())?.includes(device) ?? true,
+  })
   return {
     supported: webHidSupported(nav),
-    openDemo() {
-      const t = new DemoTransport()
-      return { session: new ConfigSession(t, t, opts), demo: true }
+    async openKnown() {
+      // só o receptor = controle desligado: não adianta tentar
+      const device = (await nav.hid?.getDevices?.())?.find((d) => isConfigInterface(d) && d.productId !== DONGLE_PID)
+      return device ? open(device) : null
     },
     async openReal() {
       const devices = await requestDevices(nav.hid)
       if (!devices.length) return null
       const device = devices.find(isConfigInterface)
       if (!device) throw new NoChannelError(diagnose(devices))
-      return { session: new ConfigSession(new WebHidTransport(device), new GamepadDrain(() => nav.getGamepads()), opts), demo: false }
+      return open(device)
     },
     onInput(cb) {
       const d = new GamepadDrain(() => nav.getGamepads?.() ?? [])

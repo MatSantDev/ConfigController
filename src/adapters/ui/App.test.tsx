@@ -16,8 +16,8 @@ const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
 function setup(over: Partial<Wiring> = {}, t = new DemoTransport()) {
   const wiring: Wiring = {
     supported: true,
-    openDemo: () => ({ session: new ConfigSession(t, t, FAST), demo: true }),
-    openReal: async () => null,
+    openKnown: async () => null,
+    openReal: async () => ({ session: new ConfigSession(t, t, FAST) }),
     onInput: () => () => {},
     ...over,
   }
@@ -28,7 +28,7 @@ function setup(over: Partial<Wiring> = {}, t = new DemoTransport()) {
 
 async function demo(t = new DemoTransport()) {
   const ctx = setup({}, t)
-  await ctx.user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+  await ctx.user.click(screen.getByRole('button', { name: 'Conectar controle' }))
   await screen.findByText('Configuração lida do controle.')
   return ctx
 }
@@ -48,13 +48,13 @@ afterEach(() => {
 })
 
 describe('tela inicial', () => {
-  it('navegador sem WebHID: aviso, conectar desabilitado apontando pro aviso, demo disponível', () => {
+  it('navegador sem WebHID: aviso, conectar desabilitado apontando pro aviso, sem modo demo', () => {
     setup({ supported: false })
     expect(screen.getByRole('alert')).toHaveTextContent(/Chrome ou Edge/)
     const connect = screen.getByRole('button', { name: 'Conectar controle' })
     expect(connect).toBeDisabled()
     expect(connect).toHaveAccessibleDescription(/Chrome ou Edge/)
-    expect(screen.getByRole('button', { name: 'Abrir modo demo' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /demo/i })).toBeNull()
   })
 
   it('mostra o desenho do controle e explica a regra udev do Linux', () => {
@@ -65,7 +65,7 @@ describe('tela inicial', () => {
   })
 
   it('cancelar o seletor do Chrome só avisa', async () => {
-    const { user } = setup()
+    const { user } = setup({ openReal: async () => null })
     await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
     expect(await screen.findByText('Nenhum controle escolhido. Clique em Conectar controle de novo e escolha o 8BitDo na lista.')).toBeInTheDocument()
   })
@@ -73,7 +73,7 @@ describe('tela inicial', () => {
   it('controle mudo: pede pra mexer um analógico ou reconectar', async () => {
     const t = new DemoTransport()
     const dead: InputDrain = { start: () => {}, stop: () => {}, running: false, onInput: () => () => {} }
-    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, dead, FAST), demo: false }) })
+    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, dead, FAST) }) })
     await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
     expect(await screen.findByText(/Mexa um analógico/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Conectar controle' })).toBeEnabled()
@@ -82,20 +82,26 @@ describe('tela inicial', () => {
   it('erro ao abrir aparece como veio (ex. falta da regra udev)', async () => {
     const t = new DemoTransport()
     t.open = () => Promise.reject(new Error('precisa da regra udev'))
-    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, t, FAST), demo: false }) })
+    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, t, FAST) }) })
     await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
     expect(await screen.findByText('precisa da regra udev')).toBeInTheDocument()
   })
 
-  it('controle de verdade conectado não mostra a faixa de demo', async () => {
+  it('controle ligado e já autorizado entra direto na configuração, sem clicar', async () => {
     const t = new DemoTransport()
-    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, t, FAST), demo: false }) })
-    await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
-    await screen.findByText('Configuração lida do controle.')
-    expect(screen.queryByText(/Modo demo/)).toBeNull()
+    setup({ openKnown: async () => ({ session: new ConfigSession(t, t, FAST) }) })
+    expect(await screen.findByText('Configuração lida do controle.')).toBeInTheDocument()
     expect(screen.getByText('Conectado via WebHID')).toBeInTheDocument()
-    await user.click(tile('Perfil'))
-    expect(screen.getByText(/lendo o controle/)).toBeInTheDocument()
+  })
+
+  it('depois de desconectar não reconecta sozinho com o controle ainda ligado', async () => {
+    const t = new DemoTransport()
+    const openKnown = vi.fn(async () => ({ session: new ConfigSession(t, t, FAST) }))
+    const { user } = setup({ openKnown })
+    await screen.findByText('Configuração lida do controle.')
+    await user.click(screen.getByRole('button', { name: 'Desconectar' }))
+    await waitFor(() => expect(openKnown).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('button', { name: 'Conectar controle' })).toBeInTheDocument()
   })
 })
 
@@ -124,12 +130,10 @@ describe('tema claro e escuro', () => {
   })
 })
 
-describe('modo demo', () => {
-  it('deixa claro q é simulado e mostra as infos do controle', async () => {
+describe('controle conectado', () => {
+  it('mostra as infos do controle', async () => {
     const { user } = await demo()
-    expect(screen.getByText(/Modo demo/)).toBeInTheDocument()
     expect(screen.getByText('Perfil ativo no controle: Perfil 1')).toBeInTheDocument()
-    expect(screen.getByText('Controle simulado')).toBeInTheDocument()
     expect(screen.getByText('firmware 1.10')).toBeInTheDocument()
     await user.click(tile('Perfil'))
     const info = within(screen.getByRole('region', { name: 'Controle' }))
@@ -417,7 +421,7 @@ describe('ações da sessão', () => {
   it('desconectar volta pra tela inicial e desliga o dreno', async () => {
     const { t, user } = await demo()
     await user.click(screen.getByRole('button', { name: 'Desconectar' }))
-    expect(screen.getByRole('button', { name: 'Abrir modo demo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conectar controle' })).toBeInTheDocument()
     expect(status()).toHaveTextContent('Desconectado.')
     expect(t.running).toBe(false)
   })
@@ -446,7 +450,7 @@ describe('botões acendendo ao vivo', () => {
     act(() => src.push({ ...IDLE, pressed: ['A'] }))
     await waitFor(() => expect(lit('A')).toBe(true))
     // ao sair da tela inicial para de ler
-    await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+    await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
     await screen.findByText('Configuração lida do controle.')
     expect(src.offs).toBe(1)
   })
@@ -455,7 +459,7 @@ describe('botões acendendo ao vivo', () => {
     const t = new DemoTransport()
     const { src, onInput } = source()
     const drain: InputDrain = { start: () => t.start(), stop: () => t.stop(), get running() { return t.running }, onInput }
-    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, drain, FAST), demo: false }) })
+    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, drain, FAST) }) })
     await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
     await screen.findByText('Configuração lida do controle.')
     expect(screen.getByText(HINT)).toBeInTheDocument()
@@ -474,28 +478,9 @@ describe('botões acendendo ao vivo', () => {
     expect(lit('L3')).toBe(true)
     expect((part('L3').querySelector('.thumb') as HTMLElement).style.transform).toBe('translate(8px, -4px)')
     expect((part('R3').querySelector('.thumb') as HTMLElement).style.transform).toBe('translate(0px)')
-    // fora do demo o ponteiro não finge aperto
-    fireEvent.pointerDown(part('A'))
-    expect(lit('A')).toBe(false)
     act(() => src.push(IDLE))
     await waitFor(() => expect(lit('Up')).toBe(false))
     expect(lit('LT')).toBe(false)
-  })
-
-  it('modo demo: apertar uma parte do desenho com o ponteiro acende até soltar', async () => {
-    await demo()
-    expect(screen.queryByText(HINT)).toBeNull()
-    expect(screen.getByText(/Clique numa parte do desenho/)).toBeInTheDocument()
-    fireEvent.pointerDown(part('A'))
-    expect(lit('A')).toBe(true)
-    fireEvent.pointerUp(part('A'))
-    expect(lit('A')).toBe(false)
-    fireEvent.pointerDown(part('RT'))
-    expect(part('RT').querySelector('clipPath rect')?.getAttribute('height')).toBe('34')
-    fireEvent.pointerLeave(part('RT'))
-    expect(lit('RT')).toBe(false)
-    fireEvent.pointerDown(part('L3'))
-    expect(lit('L3')).toBe(true)
   })
 
   it('traseiros, L4/R4 e o botão estrela não acendem: o Gamepad API não entrega eles', () => {
@@ -520,7 +505,7 @@ describe('acabamento da interface', () => {
     expect(noTranslate(screen.getByText('WebHID', { selector: '.eyebrow *' }))).not.toBeNull()
     expect(noTranslate(screen.getByText(/ATTRS/))).not.toBeNull()
     expect(noTranslate(document.querySelector('svg.pad'))).not.toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Conectar controle' }))
     await screen.findByText('Configuração lida do controle.')
     expect(noTranslate(screen.getByRole('heading', { level: 1 }))).not.toBeNull()
     expect(noTranslate(screen.getByLabelText('A'))).not.toBeNull()

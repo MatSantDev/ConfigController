@@ -35,7 +35,13 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 
 ## Regras de segurança (não quebrar)
 
-- As edições ficam só na tela até a aba Gravar. O turbo não está na
+- Controle já autorizado e ligado conecta sozinho (`openKnown`, em `wiring.ts`);
+  depois de desconectar, só volta se o controle for desligado e ligado.
+- Controle desligado ou tirado volta para a tela inicial (`present`, em
+  `wiring.ts`).
+- Do turbo só chega a saída enviada, nunca o botão físico (`turboSources`).
+- O LED 0 de cada analógico fica embaixo (`ledArcStart`), conferido no controle.
+- As edições ficam só na tela até a gravação. O turbo não está na
   configuração: o app só percebe os apertos repetidos (`src/domain/turbo.ts`).
 - Nada é gravado sem confirmação na tela, exceto macros e restauração, que têm
   botão próprio, e o salvamento automático, que vem desligado.
