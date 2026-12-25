@@ -104,7 +104,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
           </button>
         ))}
       </div>
-      <section className="panel" aria-labelledby="panel-title">
+      <section key={panel} className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
         {RESETTABLE[panel] && slot.flag === 'enabled' && (
           <button type="button" className="reset-section" onClick={() => edit((s) => resetSection(s, RESETTABLE[panel]!, doc.gamepad_mode))}>

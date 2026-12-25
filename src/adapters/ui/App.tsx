@@ -32,6 +32,7 @@ const POLL_MS = 2500
 // quantas vezes tentar sozinho antes de esperar o clique
 const AUTO_TRIES = 5
 const AUTO_KEY = 'salvar-auto'
+const LAYOUT_KEY = 'layout'
 // criar, apagar ou refazer um perfil inteiro sempre pede revisão
 const needsReview = (changed: ReadonlySet<string>) =>
   [...changed].some((p) => p.endsWith('/flag')) || [...changed].filter((p) => !p.includes('/led_')).length > 8
@@ -113,8 +114,14 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [turboPicks, setTurboPicks] = useState<ReadonlyMap<InputId, string>>(new Map())
   const present = useRef<Opened['present']>(undefined)
   const tries = useRef(0)
+  const [split, setSplit] = useState(() => localStorage.getItem(LAYOUT_KEY) !== 'classico')
   const busy = s.phase === 'busy'
   const snap = s.snap
+
+  function changeLayout() {
+    localStorage.setItem(LAYOUT_KEY, split ? 'classico' : 'lado')
+    setSplit(!split)
+  }
 
   function changeAutoSave(on: boolean) {
     localStorage.setItem(AUTO_KEY, on ? '1' : '0')
@@ -374,7 +381,7 @@ export function App({ wiring }: { wiring: Wiring }) {
 
       {snap && <TurboWatcher found={turbo} onChange={changeTurbo} />}
 
-      <main id="conteudo" inert={review}>
+      <main id="conteudo" className={split && snap && view === 'config' ? 'workbench' : undefined} inert={review}>
         {view === 'test' ? <TestView /> : view === 'manual' ? <ManualPage /> : !snap ? (
           <>
             <Landing wiring={wiring} busy={busy} onConnect={connect} />
@@ -428,6 +435,9 @@ export function App({ wiring }: { wiring: Wiring }) {
           <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
           {snap && (
             <div className="session">
+              {view === 'config' && (
+                <button type="button" className="layout-switch" onClick={changeLayout}>{split ? 'Layout clássico' : 'Layout lado a lado'}</button>
+              )}
               <button type="button" disabled={busy} onClick={reread} title="Relê do controle e descarta as edições">{ICONS.reload}Reler</button>
               <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Desconectar</button>
             </div>
