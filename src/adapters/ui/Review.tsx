@@ -2,7 +2,7 @@
 import type { Plan } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
 import { describeChange } from './change-text'
-import { themeLabel } from './Editor'
+import { themeLabel } from './editor/info'
 import { ICONS } from './icons'
 
 const at = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))

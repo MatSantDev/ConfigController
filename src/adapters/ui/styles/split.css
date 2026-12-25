@@ -1,0 +1,46 @@
+/* ---------- layout lado a lado: controle e categorias à esquerda, ajustes rolando à direita ---------- */
+
+.layout-switch { display: none; }
+
+@media (min-width: 1100px) {
+  .layout-switch { display: inline-flex; }
+  /* a página não rola: só a coluna de ajustes */
+  .app:has(> main.workbench) { height: 100dvh; }
+  main.workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--s4);
+    align-content: stretch;
+    min-height: 0;
+    overflow: auto;
+    max-width: 1560px;
+    padding-top: var(--s3);
+    padding-bottom: var(--s3);
+  }
+  .workbench .pendbar { grid-column: 1 / -1; grid-row: 1; padding: var(--s2) var(--s4); margin-bottom: var(--s2); }
+  main.workbench:has(.pendbar) .stage-clip { max-width: max(420px, calc((100vh - 460px) * 620 / 338)); }
+  .workbench .device { grid-column: 1; grid-row: 2; }
+  .workbench .device h1 { font-size: 1.35rem; }
+  /* em janela baixa o desenho encolhe para as categorias continuarem visíveis */
+  .workbench .stage-clip { margin-top: var(--s2); max-width: max(420px, calc((100vh - 390px) * 620 / 338)); }
+  .workbench .link-pill { margin-top: var(--s2); }
+  /* corta a folga dos lados para o desenho crescer; as legendas longas quebram em duas linhas */
+  .workbench .stage { width: calc(100% * 760 / 620); margin-left: calc(-100% * 70 / 620); }
+  .workbench .callout { white-space: normal; width: max-content; max-width: 6em; font-size: 0.72rem; line-height: 1.15; text-align: center; padding: 1px 4px; border-width: 1px; }
+  .workbench .tiles { grid-column: 1; grid-row: 3; align-self: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); width: 100%; margin: var(--s3) auto 0; }
+  .workbench .tile { flex-direction: row; justify-content: center; min-height: 44px; border-radius: var(--r); }
+  .workbench .tile .icon { width: 20px; height: 20px; }
+  /* contain: a altura dos ajustes não estica a coluna do controle; o que sobra rola aqui */
+  .workbench .panel { grid-column: 2; grid-row: 2 / -1; contain: size; overflow: auto; min-width: 0; margin: 0; padding-right: var(--s2); }
+  .workbench .groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+}
+
+.stick-test { max-width: 720px; margin: 0 auto var(--s4); text-align: left; gap: var(--s3); }
+.stick-test-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s4); text-align: center; }
+.preview-stick .trail { fill: none; stroke: var(--accent); stroke-width: 4; }
+
+.library { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.library li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.library li > span { flex: 1 1 8ch; font-weight: 600; overflow-wrap: anywhere; }
+.library small { flex-basis: 100%; opacity: 0.8; }

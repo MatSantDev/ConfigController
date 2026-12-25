@@ -1,0 +1,103 @@
+/* ---------- rodapé: alterações staged e status ---------- */
+
+.statusbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/* tela inicial sem mensagem: o rodapé some, mas o role=status continua no DOM pro leitor de tela */
+.statusbar:has(.status:empty):not(:has(.session)) { border-color: transparent; background: none; backdrop-filter: none; }
+
+.actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5);
+  background: var(--accent-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  animation: rise 200ms var(--ease);
+}
+.actionbar p { display: flex; flex-direction: column; font-weight: 600; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.actionbar small { font-weight: 400; color: var(--muted); font-size: 0.82rem; }
+.actionbar[data-problem] { background: var(--error-soft); border-bottom-color: color-mix(in srgb, var(--error) 30%, transparent); }
+.actionbar[data-problem] p { color: var(--error); overflow-wrap: anywhere; }
+.actionbar-buttons { display: flex; gap: var(--s2); margin-left: auto; }
+
+.statusrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  padding: var(--s2) var(--s5);
+  min-height: 52px;
+}
+.status { flex: 1 1 240px; font-size: 0.87rem; color: var(--muted); display: flex; align-items: center; gap: var(--s2); }
+.status:empty { visibility: hidden; }
+.status::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status.ok { color: var(--fg); }
+.status.ok::before { background: var(--ok); }
+.status.error { color: var(--error); font-weight: 500; }
+.status.error::before { background: var(--error); }
+.status.busy::before { background: var(--accent-text); animation: pulse 1s ease-in-out infinite; }
+
+.session { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.session button { min-height: 34px; padding: 0 var(--s3); font-size: 0.87rem; }
+.fw { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- revisão ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  animation: fade 160ms var(--ease);
+}
+.dialog {
+  width: 100%;
+  max-width: 580px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: var(--s5);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 24px 60px var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  animation: rise 200ms var(--ease);
+  overscroll-behavior: contain;
+}
+.dialog-head { display: flex; align-items: center; gap: var(--s3); }
+.dialog-head .icon { width: 38px; height: 38px; padding: 8px; border-radius: 50%; color: var(--accent-text); background: var(--accent-soft); }
+.dialog h2 { font-size: 1.25rem; }
+.dialog > p { color: var(--muted); }
+.changes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.changes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+  padding: var(--s3) var(--s4);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.changes li + li { border-top: 1px solid var(--line); }
+.turbo p { margin-top: var(--s2); }
+.turbo-on { color: var(--accent-text); font-weight: 600; }
+.changes .what { color: var(--muted); font-size: 0.9rem; }
+.changes .diff { font-variant-numeric: tabular-nums; }
+.changes .before { color: var(--muted); text-decoration: line-through; }
+.changes .after { color: var(--accent-text); font-weight: 600; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); flex-wrap: wrap; }

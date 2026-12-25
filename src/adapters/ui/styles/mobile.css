@@ -1,0 +1,36 @@
+/* ---------- celular ---------- */
+
+@media (max-width: 639px) {
+  :root { font-size: 14px; }
+  .topbar { flex-wrap: wrap; padding: var(--s2) var(--s4); }
+  .profiles { order: 3; width: 100%; margin: 0; justify-content: center; }
+  .profiles button { flex: 1; }
+  .profiles + .theme-toggle { margin-left: auto; }
+  .tiles { gap: var(--s2); }
+  .tile { min-height: 80px; font-size: 0.74rem; border-radius: var(--r); }
+  .tile .icon { width: 26px; height: 26px; }
+  .actionbar, .statusrow { padding-left: var(--s4); padding-right: var(--s4); }
+  .actionbar small { display: none; }
+  .actionbar-buttons { width: 100%; }
+  .actionbar-buttons button { flex: 1; }
+  .status { flex-basis: 0; }
+  .session { order: 2; width: 100%; }
+  .session button { flex: 1; padding: 0 var(--s2); }
+  .remap { grid-template-columns: 72px 14px minmax(0, 1fr) 32px; }
+  /* no celular a barra de alterações e a de sessão empilham */
+  :root { scroll-padding-bottom: 13rem; }
+}
+
+/* ---------- movimento ---------- */
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* só a cor muda: sem afundar nem brilhar */
+  .pad .key.lit:not(.stick, .trigger) { transform: none; }
+  .pad .key.lit .part, .pad .part.key.lit, .pad .fill { filter: none; }
+}

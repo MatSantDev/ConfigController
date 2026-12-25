@@ -1,0 +1,144 @@
+/* Tokens: cada cor tem a versão clara e a escura no light-dark(), o color-scheme decide qual vale.
+   Sem escolha segue o sistema; o botão do topo fixa data-theme. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f5f4f8, #141416);
+  --surface: light-dark(#ffffff, #1e1e21);
+  --surface-2: light-dark(#efeef3, #27272b);
+  --surface-3: light-dark(#e4e2ea, #313136);
+  --line: light-dark(#dedbe6, #313137);
+  --line-strong: light-dark(#c9c5d4, #45454c);
+  --fg: light-dark(#1b1a21, #ececf0);
+  --muted: light-dark(#5c5a67, #a0a0aa);
+  --accent: light-dark(#6741d9, #7c5cd6);
+  --accent-hover: light-dark(#5a33cc, #8c6ee2);
+  --accent-fg: #ffffff;
+  --accent-text: light-dark(#5530c8, #c3b0f5);
+  --accent-soft: light-dark(#f0eaff, #221b3a);
+  --accent-glow: light-dark(rgb(103 65 217 / 0.16), rgb(124 92 214 / 0.32));
+  --callout-line: light-dark(#8f74e2, #7c5cd6);
+  --callout-dot: light-dark(#6741d9, #b9a1ec);
+  --pad-line: light-dark(#2b2934, #e8e8e8);
+  --pad-detail: light-dark(#aaa7b5, #6b6b6b);
+  --ok: light-dark(#17774b, #4cd964);
+  --error: light-dark(#c4262e, #ff8a80);
+  --error-soft: light-dark(#fdeced, #3a1d1d);
+  --warn-fg: light-dark(#6b4a00, #ffd98a);
+  --warn-soft: light-dark(#fff3d1, #3a3117);
+  --track: light-dark(#dcd9e4, #3a3a41);
+  --shadow: light-dark(rgb(40 28 80 / 0.08), rgb(0 0 0 / 0.45));
+  --scrim: light-dark(rgb(28 24 40 / 0.4), rgb(0 0 0 / 0.6));
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 140ms;
+
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Cantarell, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* o :active de cada controle já dá o retorno do toque */
+  -webkit-tap-highlight-color: transparent;
+  /* o rodapé fixo não cobre o campo q recebe foco pelo Tab */
+  scroll-padding-bottom: 9rem;
+}
+
+/* sem o efeito elástico no desktop; no toque fica o padrão (puxar pra recarregar) */
+@media (pointer: fine) {
+  :root { overscroll-behavior: none; }
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+.lead, .hint, .warn span { text-wrap: pretty; }
+p { margin: 0; }
+code, pre { font-family: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, monospace; font-size: 0.86em; }
+
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+/* sem o atraso do toque duplo pra zoom */
+button, a, input, select, label, summary { touch-action: manipulation; }
+
+/* ---------- controles base ---------- */
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 40px;
+  padding: 0 var(--s4);
+  font: inherit;
+  font-weight: 500;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+button:hover:not(:disabled) { background: var(--surface-3); border-color: var(--line-strong); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: transparent; }
+button.big { min-height: 48px; padding: 0 var(--s5); font-size: 1.05rem; border-radius: var(--r); }
+
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+select, input.text, input[type='number'] {
+  font: inherit;
+  color: var(--fg);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  min-height: 38px;
+  padding: 0 var(--s3);
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+select:hover, input.text:hover, input[type='number']:hover { border-color: var(--line-strong); }
+/* lista aberta do select no Windows escuro não herda do select */
+option { background-color: var(--surface); color: var(--fg); }
+
+select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  padding-right: 34px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.hint { color: var(--muted); font-size: 0.87rem; }
