@@ -263,19 +263,6 @@ main:has(> .hero) { display: grid; align-content: center; }
 }
 .warn .icon { margin-top: 2px; }
 
-.udev {
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-  font-size: 0.92rem;
-}
-.udev summary { cursor: pointer; padding: var(--s3) var(--s4); font-weight: 500; border-radius: var(--r); transition: color var(--fast) var(--ease); }
-.udev summary:hover { color: var(--accent-text); }
-.udev[open] summary { border-bottom: 1px solid var(--line); }
-.udev p, .udev pre { margin: var(--s3) var(--s4); }
-.udev p { color: var(--muted); }
-.udev pre { overflow-x: auto; padding: var(--s3); background: var(--surface-2); border-radius: var(--r-sm); color: var(--fg); }
-
 @media (min-width: 960px) {
   .hero { grid-template-columns: 1fr 1.05fr; padding-top: var(--s7); }
   .hero-art { order: 2; }
@@ -833,3 +820,7 @@ input.text { width: 100%; }
   .workbench .panel { grid-column: 2; grid-row: 2 / -1; contain: size; overflow: auto; min-width: 0; margin: 0; padding-right: var(--s2); }
   .workbench .groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 }
+
+.stick-test { max-width: 720px; margin: 0 auto var(--s4); text-align: left; gap: var(--s3); }
+.stick-test-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s4); text-align: center; }
+.preview-stick .trail { fill: none; stroke: var(--accent); stroke-width: 4; }

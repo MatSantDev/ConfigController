@@ -81,8 +81,8 @@ describe('WebHidTransport', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
-  it('falha ao abrir explica a regra udev', async () => {
-    await expect(new WebHidTransport(hid({ failOpen: true })).open()).rejects.toThrow(/udev/)
+  it('falha ao abrir manda fechar o programa oficial', async () => {
+    await expect(new WebHidTransport(hid({ failOpen: true })).open()).rejects.toThrow(/Ultimate Software V2/)
   })
 
   it('separa o report id no envio', async () => {

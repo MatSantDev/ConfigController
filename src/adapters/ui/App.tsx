@@ -37,7 +37,6 @@ const LAYOUT_KEY = 'layout'
 const needsReview = (changed: ReadonlySet<string>) =>
   [...changed].some((p) => p.endsWith('/flag')) || [...changed].filter((p) => !p.includes('/led_')).length > 8
 
-const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
 type View = 'config' | 'save' | 'test' | 'manual'
@@ -69,10 +68,9 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
     <section className="hero">
       <div className="hero-art" translate="no"><LivePad source={wiring} /></div>
       <div className="hero-copy">
-        <p className="eyebrow"><span translate="no">WebHID</span> · nada para instalar</p>
         <h1><span translate="no">8BitDo Ultimate 2</span> do seu jeito</h1>
         <p className="lead">
-          Botões, analógicos, gatilhos, vibração, luzes, giroscópio e macros, direto no Chrome ou Edge. As alterações
+          Botões, analógicos, gatilhos, vibração, luzes, giroscópio e macros. As alterações
           ficam na tela até você revisar e confirmar.
         </p>
         {!supported && (
@@ -88,12 +86,6 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
           </button>
         </div>
         {supported && <p className="hint">Depois de autorizado uma vez, o app conecta sozinho quando você liga o controle.</p>}
-        <details className="udev">
-          <summary>Linux: o Chrome precisa da regra udev</summary>
-          <p>Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:</p>
-          <pre translate="no"><code>{UDEV}</code></pre>
-          <p>Salve em <code translate="no">/etc/udev/rules.d/70-8bitdo-u2.rules</code>, rode <code translate="no">sudo udevadm control --reload</code> e reconecte o controle.</p>
-        </details>
       </div>
     </section>
   )
@@ -339,6 +331,10 @@ export function App({ wiring }: { wiring: Wiring }) {
   const playing = snap && activeSlot !== null && activeSlot < 3 ? JSON.stringify(snap.record.toDoc().slots[activeSlot as ProfileIndex].mapping) : ''
   useEffect(() => changeTurbo(new Set()), [playing])
 
+  // zona morta que o controle está usando agora
+  const sticks = snap && activeSlot !== null && activeSlot < 3 ? snap.record.toDoc().slots[activeSlot as ProfileIndex].sticks : null
+  const playingDead = sticks ? { left: sticks.left_start, right: sticks.right_start } : null
+
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
     if (!unsaved) return
@@ -354,7 +350,6 @@ export function App({ wiring }: { wiring: Wiring }) {
         <div className="brand">
           <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
           <span translate="no">8BitDo Ultimate 2</span>
-          <span className="tag">Web</span>
           {mode && <span className="tag" role="status" aria-label="Modo do controle">{mode}</span>}
         </div>
         <nav className="views" aria-label="Seções">
@@ -382,7 +377,7 @@ export function App({ wiring }: { wiring: Wiring }) {
       {snap && <TurboWatcher found={turbo} onChange={changeTurbo} />}
 
       <main id="conteudo" className={split && snap && view === 'config' ? 'workbench' : undefined} inert={review}>
-        {view === 'test' ? <TestView /> : view === 'manual' ? <ManualPage /> : !snap ? (
+        {view === 'test' ? <TestView dead={playingDead} /> : view === 'manual' ? <ManualPage /> : !snap ? (
           <>
             <Landing wiring={wiring} busy={busy} onConnect={connect} />
             {report && (
@@ -409,7 +404,7 @@ export function App({ wiring }: { wiring: Wiring }) {
               <p className="hint">Aperte os botões do controle: eles acendem aqui.</p>
               <p className="link-pill">
                 {ICONS.link}
-                <span>Conectado via WebHID</span>
+                <span>Controle conectado</span>
               </p>
             </section>
             <fieldset className="bloqueio" disabled={busy}>

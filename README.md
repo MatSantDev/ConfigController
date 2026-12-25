@@ -1,14 +1,15 @@
 # Configurador 8BitDo Ultimate 2
 
 Configurador em português para o controle 8BitDo Ultimate 2 Wireless, para usar
-no lugar do 8BitDo Ultimate Software V2. É uma página que roda no Chrome ou
-Edge, no Windows e no Linux, e conversa com o controle por WebHID.
+no lugar do 8BitDo Ultimate Software V2. É um programa de Windows (Electron) que
+conversa com o controle por WebHID. Projeto pessoal, não oficial e sem ligação
+com a 8BitDo.
 
 A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.4.1**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.5.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -40,6 +41,7 @@ Downloads, sem perguntar.
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
 - Salvamento automático opcional
 - Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput
+- Teste dos analógicos: drift parado, zona morta sugerida e alcance da volta
 - Aba **Gravar** com a lista do que vai mudar, em português, antes de escrever no
   controle
 - Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste

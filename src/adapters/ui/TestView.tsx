@@ -5,6 +5,7 @@ import { openDinput, type DinputState } from '../dinput'
 import { newlyActive, readSnapshot, type InputId, type Snapshot } from '../../input/snapshot'
 import { describeInput } from './labels'
 import { Pad } from './Pad'
+import { StickTest } from './StickTest'
 import { useGamepad } from './useGamepad'
 
 const SHOWN_APART: InputId[] = ['LT', 'RT', 'LStick', 'RStick']
@@ -67,7 +68,7 @@ function useDinput() {
   return { state, problem, opened, open }
 }
 
-export function TestView() {
+export function TestView({ dead = null }: { dead?: { left: number; right: number } | null }) {
   const gamepad = useGamepad()
   const dinput = useDinput()
   const snapshot = dinput.state?.snapshot ?? gamepad.snapshot
@@ -106,6 +107,7 @@ export function TestView() {
           {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
         </div>
       </div>
+      <StickTest snapshot={snapshot} ready={name !== null} dead={dead} />
       {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
       <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
       {'hid' in navigator && !dinput.state && (

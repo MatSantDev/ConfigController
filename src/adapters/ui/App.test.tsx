@@ -57,11 +57,11 @@ describe('tela inicial', () => {
     expect(screen.queryByRole('button', { name: /demo/i })).toBeNull()
   })
 
-  it('mostra o desenho do controle e explica a regra udev do Linux', () => {
+  it('mostra o desenho do controle, sem instruções de Linux', () => {
     setup()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('8BitDo Ultimate 2 do seu jeito')
     expect(document.querySelector('svg.pad')).not.toBeNull()
-    expect(screen.getByText(/ATTRS\{idVendor\}=="2dc8"/)).toBeInTheDocument()
+    expect(screen.queryByText(/udev/)).toBeNull()
   })
 
   it('cancelar o seletor do Chrome só avisa', async () => {
@@ -91,7 +91,7 @@ describe('tela inicial', () => {
     const t = new DemoTransport()
     setup({ openKnown: async () => ({ session: new ConfigSession(t, t, FAST) }) })
     expect(await screen.findByText('Configuração lida do controle.')).toBeInTheDocument()
-    expect(screen.getByText('Conectado via WebHID')).toBeInTheDocument()
+    expect(screen.getByText('Controle conectado')).toBeInTheDocument()
   })
 
   it('depois de desconectar não reconecta sozinho com o controle ainda ligado', async () => {
@@ -498,12 +498,10 @@ describe('acabamento da interface', () => {
     expect(status()).toHaveTextContent(/^Conectando e lendo a configuração…$/)
   })
 
-  it('nome do controle, WebHID e teclas não passam pelo tradutor do navegador', async () => {
+  it('nome do controle e teclas não passam pelo tradutor do navegador', async () => {
     setup()
     expect(noTranslate(screen.getByText('8BitDo Ultimate 2', { selector: '.brand *' }))).not.toBeNull()
     expect(noTranslate(screen.getByText('8BitDo Ultimate 2', { selector: 'h1 *' }))).not.toBeNull()
-    expect(noTranslate(screen.getByText('WebHID', { selector: '.eyebrow *' }))).not.toBeNull()
-    expect(noTranslate(screen.getByText(/ATTRS/))).not.toBeNull()
     expect(noTranslate(document.querySelector('svg.pad'))).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Conectar controle' }))
     await screen.findByText('Configuração lida do controle.')
