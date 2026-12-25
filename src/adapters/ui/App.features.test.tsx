@@ -32,8 +32,9 @@ it('monta um combo num botão', async () => {
   await click(user, 'Combinar PR')
   await click(user, 'PR: A')
   await click(user, 'PR: B')
+  await click(user, /^Gravar( \(.+\))?$/)
   await click(user, 'Revisar e gravar')
-  expect(screen.getByRole('dialog')).toHaveTextContent('None → A+B')
+  expect(screen.getByRole('dialog')).toHaveTextContent('Desativado → A + B')
 })
 
 it('pinta um LED só', async () => {
@@ -43,9 +44,10 @@ it('pinta um LED só', async () => {
   const led = screen.getByLabelText('LED 3')
   const { fireEvent } = await import('@testing-library/react')
   fireEvent.input(led, { target: { value: '#ff0000' } })
-  await click(user, 'Revisar e gravar')
-  expect(screen.getByRole('dialog')).toHaveTextContent('led_single/colors/2')
   expect(document.querySelectorAll('.leds path')).toHaveLength(24)
+  await click(user, /^Gravar( \(.+\))?$/)
+  await click(user, 'Revisar e gravar')
+  expect(screen.getByRole('dialog')).toHaveTextContent('Luzes, cor fixa, LED 3')
 })
 
 it('mostra a bateria e avisa quando o perfil editado não é o ativo', async () => {

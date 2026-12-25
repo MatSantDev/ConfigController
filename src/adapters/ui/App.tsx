@@ -17,10 +17,12 @@ import { ICONS } from './icons'
 import { LivePad } from './Pad'
 import type { Callout, PanelKey } from './pad-geometry'
 import { Review } from './Review'
+import { SavePage } from './SavePage'
 import { initial, reducer } from './state'
 import { NoChannelError, type Wiring } from './wiring'
 import './styles.css'
 import { useControllerMode } from './useControllerMode'
+import { Version } from './Version'
 
 // espera parar de mexer antes de gravar sozinho
 const AUTO_MS = 1000
@@ -33,8 +35,8 @@ const needsReview = (changed: ReadonlySet<string>) =>
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
-type View = 'config' | 'test' | 'manual'
-const VIEWS: [View, string][] = [['config', 'Configurar'], ['test', 'Teste ao vivo'], ['manual', 'Manual']]
+type View = 'config' | 'save' | 'test' | 'manual'
+const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'],['test', 'Teste ao vivo'], ['manual', 'Manual']]
 
 function message(e: unknown): string {
   if (e instanceof NoAnswerError) {
@@ -266,8 +268,10 @@ export function App({ wiring }: { wiring: Wiring }) {
           {mode && <span className="tag" role="status" aria-label="Modo do controle">{mode}</span>}
         </div>
         <nav className="views" aria-label="Seções">
-          {VIEWS.map(([key, text]) => (
-            <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => setView(key)}>{text}</button>
+          {VIEWS.filter(([key]) => key !== 'save' || snap).map(([key, text]) => (
+            <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => setView(key)}>
+              {key === 'save' && show && !autoPlan ? `${text} (${'problem' in pending! ? '!' : pending!.count})` : text}
+            </button>
           ))}
         </nav>
         {snap && view === 'config' && (
@@ -301,6 +305,9 @@ export function App({ wiring }: { wiring: Wiring }) {
               </div>
             )}
           </>
+        ) : view === 'save' ? (
+          <SavePage pending={pending} doc={doc} theme={snap.theme} busy={busy} autoSave={autoSave} onAutoSave={changeAutoSave}
+            onReview={(plan) => dispatch({ type: 'review', plan })} onDiscard={() => dispatch({ type: 'discard' })} />
         ) : (
           <>
             {/* 3 é a edição lilás, a única cor conhecida */}
@@ -327,22 +334,9 @@ export function App({ wiring }: { wiring: Wiring }) {
         )}
       </main>
 
+      {autoPlan && <div className="saving" role="status" aria-label="Salvando" />}
+
       <footer className="statusbar" inert={review}>
-        {show && (
-          <section className="actionbar" aria-label="Alterações pendentes" data-problem={'problem' in pending || undefined}>
-            <p aria-live="polite">
-              {'problem' in pending ? pending.problem : `${pending.count} ${pending.count === 1 ? 'alteração' : 'alterações'}`}
-              <small>{'problem' in pending ? 'Corrija o valor para poder gravar.' : 'Só na tela até você confirmar.'}</small>
-            </p>
-            <div className="actionbar-buttons">
-              <button type="button" disabled={busy} onClick={() => dispatch({ type: 'discard' })}>Descartar</button>
-              <button type="button" className="primary" disabled={busy || 'problem' in pending}
-                onClick={() => dispatch({ type: 'review', plan: (pending as { plan: Plan }).plan })}>
-                Revisar e gravar
-              </button>
-            </div>
-          </section>
-        )}
         <div className="statusrow">
           <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
           {snap && (
@@ -353,6 +347,7 @@ export function App({ wiring }: { wiring: Wiring }) {
           )}
           {live?.battery != null && <span className="fw">{`bateria ${live.battery}%`}</span>}
           {snap && <span className="fw">{`firmware ${firmware(snap)}`}</span>}
+          <Version />
         </div>
       </footer>
 

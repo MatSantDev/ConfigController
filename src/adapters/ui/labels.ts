@@ -1,6 +1,6 @@
 import type { InputId, Snapshot } from '../../input/snapshot'
 
-const NAMES: Record<InputId, string> = {
+export const NAMES: Record<InputId, string> = {
   A: 'Botão A', B: 'Botão B', X: 'Botão X', Y: 'Botão Y',
   LB: 'Botão LB', RB: 'Botão RB', LT: 'Gatilho LT', RT: 'Gatilho RT',
   View: 'Botão Menos (−)', Menu: 'Botão Mais (+)', Home: 'Botão Home',

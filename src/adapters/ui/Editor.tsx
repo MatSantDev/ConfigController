@@ -2,7 +2,12 @@
 import { Fragment, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
+import { isPresent, triggerName } from '../../domain/macros'
 import { COMBO_KEYS, KEYCODES, comboCode, defaultSlot } from '../../domain/record'
+import { resetSection, type Section } from '../../domain/reset'
+import { LiveStick } from './LiveStick'
+import { RumbleTest } from './RumbleTest'
+import { TurboCard } from './TurboCard'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -27,7 +32,9 @@ const GROUPS: [string, Button[]][] = [
   ['Centro', ['Select', 'Start', 'Star', 'Home']], ['Clique dos analógicos', ['L3', 'R3']], ['Traseiros', ['P1', 'P2']],
 ]
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
-const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
+// categorias q têm um padrão próprio; macros e perfil não
+const RESETTABLE: Partial<Record<PanelKey, Section>> = { buttons: 'buttons', sticks: 'sticks', triggers: 'triggers', rumble: 'rumble', leds: 'leds', gyro: 'gyro' }
+const PRESETS =['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
 interface Props {
   state: State
@@ -58,13 +65,13 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} />,
+    buttons: () => <Buttons {...ctx} onMacros={() => onPanel('macros')} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
     profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
-    gyro: () => <Gyro {...ctx} />,
+    gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} />,
     macros: () => macros,
   }
 
@@ -79,6 +86,11 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
       </div>
       <section className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
+        {RESETTABLE[panel] && slot.flag === 'enabled' && (
+          <button type="button" className="reset-section" onClick={() => edit((s) => resetSection(s, RESETTABLE[panel]!, doc.gamepad_mode))}>
+            {`Voltar ${title.toLowerCase()} ao padrão`}
+          </button>
+        )}
         {slot.flag !== 'enabled' && panel !== 'macros' && empty}
         {(slot.flag === 'enabled' || panel === 'profile' || panel === 'macros') && body[panel]()}
       </section>
@@ -94,8 +106,15 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty }: Ctx) {
+function Buttons({ slot, edit, dirty, onMacros }: Ctx & { onMacros: () => void }) {
   const [open, setOpen] = useState<Button | null>(null)
+  // macro q o controle realmente toca neste botão (Menu é o mesmo botão que Start)
+  const macroOn = (b: Button) => {
+    const { flag, records, total_cnt } = slot.macros
+    if (flag !== 'enabled') return null
+    const i = records.findIndex((m, at) => at < total_cnt && isPresent(m) && triggerName(m).replace('Menu', 'Start') === b)
+    return i < 0 ? null : { number: i + 1, name: records[i]!.name }
+  }
   // liga/desliga uma saída no combo; a ordem é sempre a do controle
   const toggle = (b: Button, key: string) => edit((s) => {
     const value = s.mapping[b] as string
@@ -105,12 +124,14 @@ function Buttons({ slot, edit, dirty }: Ctx) {
   })
   return (
     <div className="groups">
+      <TurboCard />
       {GROUPS.map(([group, buttons]) => (
         <fieldset key={group} className="card">
           <legend>{group}</legend>
           {buttons.map((b) => {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
+            const macro = macroOn(b)
             return (
               <Fragment key={b}>
               <div className="remap" translate="no" {...mark(dirty(`mapping/${b}`))}>
@@ -122,6 +143,11 @@ function Buttons({ slot, edit, dirty }: Ctx) {
                 <button type="button" className="combo" aria-label={`Combinar ${alias?.[0] ?? b}`} aria-expanded={open === b}
                   title="Mandar mais de um botão" onClick={() => setOpen(open === b ? null : b)}>+</button>
               </div>
+              {macro && (
+                <button type="button" className="macro-badge" onClick={onMacros}>
+                  {`Macro ${macro.number} ativa em ${alias?.[0] ?? b}${macro.name ? `: ${macro.name}` : ''}`}
+                </button>
+              )}
               {open === b && (
                 <div className="chips" role="group" aria-label={`Combo de ${alias?.[0] ?? b}`}>
                   {Object.keys(COMBO_KEYS).map((k) => (
@@ -215,19 +241,14 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
           <div key={side} className="card">
             <h3>{sec === 'sticks' ? `Analógico ${name}` : short}</h3>
             {sec === 'sticks' ? (
-              <svg className="preview-stick" viewBox="-50 -50 100 100" aria-hidden="true">
-                <circle className="outer" r={46} />
-                <circle className="reach" r={(pct(value('end')) * 46) / 100} />
-                <circle className="dead" r={(pct(value('start')) * 46) / 100} />
-                <circle className="live" r={5} cx={stick.x * 46} cy={stick.y * 46} />
-              </svg>
+              <LiveStick x={stick.x} y={stick.y} reach={pct(value('end'))} dead={pct(value('start'))} />
             ) : (
               <div className="preview-trigger" aria-hidden="true">
                 <span style={{ left: `${pct(value('start'))}%`, right: `${100 - pct(value('end'))}%` }} />
                 <i className="live" style={{ width: `${live}%` }} />
               </div>
             )}
-            <p className="live-value">{`Agora: ${live}%`}</p>
+            {sec === 'triggers' && <p className="live-value">{`Agora: ${live}%`}</p>}
             {(['start', 'end'] as const).map((end) => (
               <Slider key={end} id={`${sec}-${side}_${end}`} label={`${short} ${RANGES[sec][end]}`} max={max} value={value(end)}
                 changed={dirty(`${sec}/${side}_${end}`)} onChange={(v) => edit((s) => void (s[sec][`${side}_${end}`] = v))} />
@@ -320,6 +341,7 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
 function Rumble({ slot, edit, dirty }: Ctx) {
   return (
     <div className="cards">
+      <RumbleTest />
       <div className="card">
         <h3>Motores</h3>
         {SIDES.map(([side, , name]) => (
@@ -339,7 +361,8 @@ function Rumble({ slot, edit, dirty }: Ctx) {
   )
 }
 
-function Gyro({ slot, edit }: Ctx) {
+function Gyro({ slot, edit, dirtyGyro }: Ctx & { dirtyGyro: boolean }) {
+  const { snapshot } = useGamepad()
   const g = slot.sixaxis
   const type = gyroType(g)
   return (
@@ -351,6 +374,12 @@ function Gyro({ slot, edit }: Ctx) {
       </div>
       {type !== 0 && (
         <>
+          <div className="card">
+            <h3>Testar o giroscópio</h3>
+            <LiveStick x={snapshot[type === 1 ? 'right' : 'left'].x} y={snapshot[type === 1 ? 'right' : 'left'].y} />
+            {dirtyGyro && <p className="warn">Grave antes de testar: o controle ainda usa a configuração anterior.</p>}
+            <p className="hint">{`Segure o botão de ativação (no modo liga/desliga, aperte uma vez) e incline o controle: o ponto do analógico ${type === 1 ? 'direito' : 'esquerdo'} deve se mover.`}</p>
+          </div>
           <div className="card">
             <h3>Ativação</h3>
             <Segmented name="gyro-mode" value={g.trigger_mode} onChange={(v) => edit((s) => void (s.sixaxis.trigger_mode = v))}

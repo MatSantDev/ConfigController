@@ -9,6 +9,23 @@ export const MANUAL: { id: string; titulo: string; itens: string[] }[] = [
     ],
   },
   {
+    id: 'botoes',
+    titulo: 'O que cada botão faz',
+    itens: [
+      'A, B, X e Y: ações principais dos jogos.',
+      'Direcional: andar em menus e em jogos 2D.',
+      'LB e RB: botões de ombro. LT e RT: gatilhos, que medem o quanto você aperta.',
+      'Analógicos: mover e olhar. Apertar o analógico para dentro é outro botão (L3 e R3).',
+      'Menos (−): o Voltar/Exibir do Xbox; nos jogos costuma abrir mapa ou inventário.',
+      'Mais (+): o Menu/Iniciar do Xbox; costuma pausar o jogo.',
+      'Home: o coração no meio. Liga o controle; no Windows costuma abrir a Xbox Game Bar.',
+      'Quadrado: copia botões para L4, R4, PL e PR (veja Botões L4, R4, PL e PR). O app não o remapeia.',
+      'Star (★): comanda o turbo e as luzes (veja Turbo e Luzes).',
+      'Perfil: o botão oval abaixo do Home troca o perfil.',
+      'L4, R4, PL e PR: botões extras, que você escolhe o que fazem.',
+    ],
+  },
+  {
     id: 'conexoes',
     titulo: 'Conexões e chaves traseiras',
     itens: [
@@ -51,6 +68,9 @@ export const MANUAL: { id: string; titulo: string; itens: string[] }[] = [
     id: 'turbo',
     titulo: 'Turbo',
     itens: [
+      'O turbo faz um botão se repetir sozinho, várias vezes por segundo, como se você apertasse sem parar.',
+      'Serve para tiro que exige um aperto por disparo ou para passar diálogos. Jogos online podem proibir.',
+      'No turbo simples a repetição acontece enquanto você segura o botão; no automático, continua sem segurar.',
       'Ligar: segure o botão desejado e aperte Star.',
       'Turbo automático: segure o botão e aperte Star duas vezes.',
       'Desligar: segure o botão e aperte Star uma vez, até o LED de mapeamento apagar.',

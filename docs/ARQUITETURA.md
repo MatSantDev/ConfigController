@@ -10,6 +10,12 @@
 | `src/adapters/ui` | telas em React |
 | `src/input` | leitura da Gamepad API e gravação de macro pelo controle |
 | `src/hid` | relatório de diagnóstico do dispositivo |
+| `electron` | a janela do programa de Windows e a escolha automática do controle |
+| `build` | ícone do programa |
+
+A versão mostrada na tela vem do `package.json`; o `vite.config.ts` grava ela e a
+hora do build no app. A cada entrega, rodar `npm run dist` para atualizar o
+`.exe`.
 
 `index.html` (raiz) é o molde do Vite; `dist/index.html` é o app gerado.
 
@@ -29,6 +35,8 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 
 ## Regras de segurança (não quebrar)
 
+- As edições ficam só na tela até a aba Gravar. O turbo não está na
+  configuração: o app só percebe os apertos repetidos (`src/domain/turbo.ts`).
 - Nada é gravado sem confirmação na tela, exceto macros e restauração, que têm
   botão próprio, e o salvamento automático, que vem desligado.
 - Antes de gravar o registro, o app relê o perfil ativo para não desfazer uma

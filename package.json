@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24.15"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Configurador do controle 8BitDo Ultimate 2",
   "author": "ConfigController",
   "main": "electron/main.mjs",
@@ -41,9 +41,22 @@
   "build": {
     "appId": "local.configcontroller",
     "productName": "Configurador Ultimate 2",
-    "files": ["dist/**", "electron/**", "!electron/*.test.mjs", "build/icon.png", "LICENSE", "!node_modules/**"],
-    "directories": { "output": "release" },
-    "win": { "icon": "build/icon.png" },
-    "portable": { "artifactName": "ConfiguradorUltimate2.exe" }
+    "files": [
+      "dist/**",
+      "electron/**",
+      "!electron/*.test.mjs",
+      "build/icon.png",
+      "LICENSE",
+      "!node_modules/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "ConfiguradorUltimate2.exe"
+    }
   }
 }

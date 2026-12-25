@@ -8,7 +8,7 @@ import type { Slot } from '../../domain/types'
 import type { LiveInput, LivePart } from '../../domain/live-input'
 import type { InputDrain } from '../../application/ports'
 import {
-  CALLOUTS, DECOR, DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, HEART_PATH, OX, PADDLES, ROUND, SHOULDERS,
+  CALLOUTS, CENTER_NAMES, DECOR,DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, HEART_PATH, OX, PADDLES, ROUND, SHOULDERS,
   SHOULDER_TEXT, STICKS, TRIGGERS, TRIGGER_BOTTOM, TRIGGER_SPAN, W, arc, closedPath, openPath, BODY,
 } from './pad-geometry'
 import type { Callout } from './pad-geometry'
@@ -146,6 +146,9 @@ export function Pad({ onJump, input = IDLE, leds, held = null, onPress }: Partia
       <div className="stage">
         <svg className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true">
           <Drawing {...live} />
+          <g className="center-names" transform={`translate(${OX} 0)`}>
+            {CENTER_NAMES.map(([x, y, anchor, t]) => <text key={t} x={x} y={y} style={{ textAnchor: anchor }}>{t}</text>)}
+          </g>
           <g className="callout-lines">
             {CALLOUTS.map(({ label, side, y, to }) => {
               const edge = side === 'l' ? EDGE : FULL - EDGE

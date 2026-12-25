@@ -1,11 +1,11 @@
 // Confirmação explícita: lista cada campo q vai mudar (antes -> depois) antes de qualquer escrita.
 import type { Plan } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
+import { describeChange } from './change-text'
 import { themeLabel } from './Editor'
 import { ICONS } from './icons'
 
 const at = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))
-const label = (path: string) => path.replace(/^slots\/(\d)\//, (_, i: string) => `Perfil ${Number(i) + 1} · `)
 
 interface Props {
   plan: Plan
@@ -24,8 +24,18 @@ function Change({ what, before, after }: { what: string; before: string; after: 
   )
 }
 
-export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
+// campo por campo, antes -> depois; serve à aba Gravar e à confirmação
+export function Changes({ plan, doc, theme }: Pick<Props, 'plan' | 'doc' | 'theme'>) {
   const before = plan.base.toDoc()
+  return (
+    <ul className="changes">
+      {plan.changed.map((p) => <Change key={p} {...describeChange(p, at(before, p), at(doc, p))} />)}
+      {plan.theme !== null && <Change what="Tema de LED" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
+    </ul>
+  )
+}
+
+export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
   return (
     <div className="backdrop">
       <div role="dialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-text" className="dialog"
@@ -35,10 +45,7 @@ export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
           <h2 id="review-title">Confirmar gravação</h2>
         </div>
         <p id="review-text">Isso grava no controle e salva na memória dele. Depois a página relê tudo para conferir.</p>
-        <ul className="changes">
-          {plan.changed.map((p) => <Change key={p} what={label(p)} before={at(before, p)} after={at(doc, p)} />)}
-          {plan.theme !== null && <Change what="Tema de LED" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
-        </ul>
+        <Changes plan={plan} doc={doc} theme={theme} />
         <div className="dialog-actions">
           <button type="button" autoFocus onClick={onCancel}>Cancelar</button>
           <button type="button" className="primary" onClick={onConfirm}>Gravar no controle</button>

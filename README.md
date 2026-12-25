@@ -8,16 +8,20 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
+Versão atual: **0.2.0**. Ela aparece no canto de baixo da tela, junto com a data
+e a hora do build.
+
 ## Situação
 
 | Parte | Situação |
 |---|---|
 | Teste ao vivo dos botões | **testado no controle real, no Windows** (na versão anterior da tela) |
 | Manual | pronto |
-| Conectar e ler a configuração | **ainda não testado no controle real** |
+| Conectar e ler a configuração | **funcionou no controle real pelo Edge**; não confirmado no `.exe` |
 | Gravar botões, sticks, gatilhos, vibração, luzes, giroscópio | testado só com o controle simulado |
 | Macros e backup/restauração | testado só com o controle simulado |
 | Combos, luzes LED por LED, salvar automaticamente, perfil ativo | testado só com o controle simulado |
+| Teste de vibração, aviso de turbo | **nunca testado em controle real** |
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
@@ -33,10 +37,18 @@ oficial.
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
 - Salvamento automático opcional
 - Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput
-- Manual do controle
+- Aba **Gravar** com a lista do que vai mudar, em português, antes de escrever no
+  controle
+- Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste
+- Teste de vibração e botão para voltar cada categoria ao padrão
+- Aviso quando um botão está em turbo e indicação de macro ativa em cada botão
+- Indicação do modo (XInput ou DInput) no topo
+- Manual do controle, com o que cada botão faz
 
 Não faz: atualizar firmware, parear receptor, outros modelos de controle, macros
-fora do modo XInput e interface em inglês.
+fora do modo XInput e interface em inglês. Também não liga nem desliga o turbo
+(é uma função do próprio controle) e não tem zona morta separada para horizontal
+e vertical (o controle guarda um início e um fim por analógico).
 
 ## A tela em branco do `index.html`
 

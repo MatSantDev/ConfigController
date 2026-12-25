@@ -302,6 +302,7 @@ main:has(> .hero) { display: grid; align-content: center; }
 .pad text { fill: var(--pad-line); font-weight: 700; text-anchor: middle; dominant-baseline: central; user-select: none; }
 .pad .face { font-size: 10px; }
 .pad .mini { font-size: 7px; }
+.pad .center-names text { font-size: 9px; opacity: 0.8; }
 /* botão apertado no controle: acende roxo e afunda rápido, apaga devagar ao soltar */
 .pad .key { transform-box: fill-box; transform-origin: center; transition: transform 0.18s ease-out; }
 .pad .key .part, .pad .part.key, .pad .key text, .pad .key .ink { transition: fill 0.3s ease-out, stroke 0.3s ease-out, filter 0.3s ease-out; }
@@ -503,6 +504,14 @@ input[type='range']:focus-visible { outline-offset: 4px; border-radius: 4px; }
 .preview-trigger i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 999px; }
 .live-value { text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); margin: 0; }
 
+.reset-section { align-self: flex-start; margin-bottom: var(--s3); }
+.macro-badge { align-self: flex-start; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); }
+.saving { position: fixed; right: 16px; bottom: 72px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: girar 0.8s linear infinite; z-index: 5; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.version { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.save-page { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s4); }
+
 /* chaves */
 .switches { display: flex; flex-direction: column; gap: var(--s3); }
 .switch { display: flex; align-items: center; gap: var(--s3); cursor: pointer; font-size: 0.95rem; }
@@ -687,7 +696,9 @@ input.text { width: 100%; }
   overflow-wrap: anywhere;
 }
 .changes li + li { border-top: 1px solid var(--line); }
-.changes .what { color: var(--muted); font-family: ui-monospace, 'JetBrains Mono', Menlo, monospace; font-size: 0.82rem; }
+.turbo p { margin-top: var(--s2); }
+.turbo-on { color: var(--accent-text); font-weight: 600; }
+.changes .what { color: var(--muted); font-size: 0.9rem; }
 .changes .diff { font-variant-numeric: tabular-nums; }
 .changes .before { color: var(--muted); text-decoration: line-through; }
 .changes .after { color: var(--accent-text); font-weight: 600; }

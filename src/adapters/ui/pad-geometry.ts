@@ -55,6 +55,11 @@ export const DECOR: [number, number, number, number][] = [[180, 89, 200, 109], [
   ...[147, 156, 165].map((y): [number, number, number, number] => [219, y - 1, 221, y + 1])]
 export const DECOR_SQUARE = [186, 95, 194, 103] as const
 export const PADDLES: [number, number, number, number, string][] = [[176, 300, 210, 316, 'PL'], [230, 300, 264, 316, 'PR']]
+// nome dos botões do meio, q não têm legenda lateral: x, y, alinhamento, nome
+export const CENTER_NAMES: [number, number, 'start' | 'middle' | 'end', string][] = [
+  [162, 49, 'middle', 'Menos'], [220, 45, 'middle', 'Home'], [277, 49, 'middle', 'Mais'],
+  [175, 102, 'end', 'Quadrado'], [265, 102, 'start', 'Star'], [220, 138, 'middle', 'Perfil'],
+]
 // texto dos ombros: x, y, legenda
 export const SHOULDER_TEXT: [number, number, string][] = [[112, 13, 'LT'], [328, 13, 'RT'], [96, 27, 'LB'], [344, 27, 'RB'],
   [152, 19, 'L4'], [288, 19, 'R4']]
