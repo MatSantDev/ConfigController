@@ -1,6 +1,7 @@
 // Estado da tela. Edição fica só aqui (staged) até a confirmação; o controle só vê o plano confirmado.
 import type { Plan, Snapshot } from '../../application/config-session'
-import { copySlot } from '../../domain/copy-profile'
+import { applySlot, copySlot } from '../../domain/copy-profile'
+import type { SavedProfile } from '../../domain/library'
 import type { ConfigRecord } from '../../domain/config-record'
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel, type ProfileIndex } from '../../domain/values'
@@ -34,6 +35,7 @@ export type Action =
   | { type: 'theme'; theme: number }
   | { type: 'discard' }
   | { type: 'copy'; to: ProfileIndex }
+  | { type: 'apply'; saved: SavedProfile }
   | { type: 'review'; plan: Plan }
   | { type: 'cancel' }
   | { type: 'written'; record: ConfigRecord; theme: number | null }
@@ -66,6 +68,12 @@ export function reducer(s: State, a: Action): State {
       return {
         ...s, doc: copySlot(s.doc, s.profile, a.to), holdAuto: true,
         status: { tone: 'info', text: `${profileLabel(s.profile)} copiado para o ${profileLabel(a.to)}. Falta revisar e gravar.` },
+      }
+    case 'apply':
+      if (!s.doc) return s
+      return {
+        ...s, doc: applySlot(s.doc, a.saved.slot, s.profile, a.saved.name), holdAuto: true,
+        status: { tone: 'info', text: `"${a.saved.name}" aplicado no ${profileLabel(s.profile)}. Falta revisar e gravar.` },
       }
     case 'theme':
       return { ...s, theme: a.theme }

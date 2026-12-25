@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.7.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.8.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -39,6 +39,7 @@ Downloads, sem perguntar.
 - Macros: gravar pelo controle, capturar, reordenar e duplicar passos
 - Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle, e cópia dos ajustes de um para outro
+- Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
 - Salvamento automático opcional
 - Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput

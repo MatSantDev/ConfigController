@@ -9,7 +9,7 @@ só entra na `main` depois de testada no controle real.
 | 1 | Publicar a release com o `.exe` (feita: v0.5.0) | P |
 | 2 | Clicar no desenho para editar (feita) | P |
 | 3 | Copiar um perfil para outro (feita) | P |
-| 4 | Biblioteca de perfis | M |
+| 4 | Biblioteca de perfis (feita) | M |
 | 5 | Ícone na bandeja com a bateria | M |
 | 6 | Dividir os arquivos grandes | M |
 | 7 | Instalador com atualização automática | M |

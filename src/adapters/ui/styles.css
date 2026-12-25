@@ -829,3 +829,8 @@ input.text { width: 100%; }
 .stick-test { max-width: 720px; margin: 0 auto var(--s4); text-align: left; gap: var(--s3); }
 .stick-test-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s4); text-align: center; }
 .preview-stick .trail { fill: none; stroke: var(--accent); stroke-width: 4; }
+
+.library { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.library li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.library li > span { flex: 1 1 8ch; font-weight: 600; overflow-wrap: anywhere; }
+.library small { flex-basis: 100%; opacity: 0.8; }

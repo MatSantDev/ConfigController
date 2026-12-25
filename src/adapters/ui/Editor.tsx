@@ -5,6 +5,7 @@ import { PIDS, THEMES } from '../../domain/packet'
 import { isPresent, triggerName } from '../../domain/macros'
 import { COMBO_KEYS, KEYCODES, comboCode, defaultSlot } from '../../domain/record'
 import { resetSection, type Section } from '../../domain/reset'
+import { LibraryCard } from './Library'
 import { LiveStick } from './LiveStick'
 import { RumbleTest } from './RumbleTest'
 import { TurboCard, outputName, type Turbo } from './TurboCard'
@@ -12,6 +13,7 @@ import { turboSources } from '../../domain/turbo'
 import { LedRing } from './LedRing'
 import type { InputId } from '../../input/snapshot'
 import type { BUTTONS } from '../../domain/record'
+import type { SavedProfile } from '../../domain/library'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
 import { GYRO_KEYS, Segmented, gyroType, setGyroType } from './Gyro'
@@ -89,7 +91,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
-    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to) => dispatch({ type: 'copy', to })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
+    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to) => dispatch({ type: 'copy', to })} onApply={(saved) => dispatch({ type: 'apply', saved })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} onSave={onSave} />,
     macros: () => macros,
@@ -428,9 +430,9 @@ function Gyro({ slot, edit, dirtyGyro, onSave }: Ctx & { dirtyGyro: boolean; onS
   )
 }
 
-type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; onCopy: (to: 0 | 1 | 2) => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
+type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; onCopy: (to: 0 | 1 | 2) => void; onApply: (saved: SavedProfile) => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
 
-function Profile({ slot, edit, state, backup, onDefaults, onCopy, autoSave, onAutoSave }: ProfileProps) {
+function Profile({ slot, edit, state, backup, onDefaults, onCopy, onApply, autoSave, onAutoSave }: ProfileProps) {
   const snap = state.snap as Snapshot
   const read = snap.record.toDoc()
   const pid = snap.info.devicePid
@@ -458,6 +460,7 @@ function Profile({ slot, edit, state, backup, onDefaults, onCopy, autoSave, onAu
           <p className="hint">Substitui os ajustes do destino, que mantém o nome e as macros dele. O tema de LED já vale para os três. Nada é gravado antes da revisão.</p>
         </div>
       )}
+      <LibraryCard slot={slot} target={profileLabel(state.profile)} mode={read.gamepad_mode} onApply={onApply} />
       {backup}
       <div className="card">
         <h3>Gravação</h3>
