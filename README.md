@@ -1,4 +1,4 @@
-# Configurador 8BitDo Ultimate 2
+# ConfigController — configurador do 8BitDo Ultimate 2
 
 Configurador em português para o controle 8BitDo Ultimate 2 Wireless, para usar
 no lugar do 8BitDo Ultimate Software V2. É um programa de Windows (Electron) que
