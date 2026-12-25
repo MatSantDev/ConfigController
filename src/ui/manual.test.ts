@@ -1,0 +1,9 @@
+import { describe, expect, it } from 'vitest'
+import { MANUAL } from './manual'
+
+describe('MANUAL', () => {
+  it('tem todas as seções, nesta ordem, e nenhuma vazia', () => {
+    expect(MANUAL.map((s) => s.id)).toEqual(['ligar', 'conexoes', 'parear', 'turbo', 'extras', 'luzes', 'bateria', 'calibrar', 'seguranca'])
+    expect(MANUAL.every((s) => s.itens.length > 0)).toBe(true)
+  })
+})
