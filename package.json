@@ -2,13 +2,20 @@
   "name": "configcontroller",
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=24.15" },
+  "engines": {
+    "node": ">=24.15"
+  },
   "version": "0.1.0",
+  "description": "Configurador do controle 8BitDo Ultimate 2",
+  "author": "ConfigController",
+  "main": "electron/main.mjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "app": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win portable"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -23,10 +30,20 @@
     "@types/react-dom": "^19.3.0",
     "@types/w3c-web-hid": "^1.0.7",
     "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "jsdom": "^31.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "local.configcontroller",
+    "productName": "Configurador Ultimate 2",
+    "files": ["dist/**", "electron/**", "!electron/*.test.mjs", "build/icon.png", "LICENSE", "!node_modules/**"],
+    "directories": { "output": "release" },
+    "win": { "icon": "build/icon.png" },
+    "portable": { "artifactName": "ConfiguradorUltimate2.exe" }
   }
 }

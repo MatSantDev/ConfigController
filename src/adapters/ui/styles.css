@@ -497,6 +497,12 @@ input[type='range']:focus-visible { outline-offset: 4px; border-radius: 4px; }
 .preview-trigger { position: relative; height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin: var(--s2) 0; }
 .preview-trigger span { position: absolute; top: 0; bottom: 0; background: linear-gradient(to right, var(--callout-line), var(--accent)); border-radius: 999px; }
 
+.preview-stick .live { fill: var(--accent); stroke: #fff; stroke-width: 1.5; }
+.preview-trigger { height: 16px; }
+.preview-trigger span { opacity: 0.3; }
+.preview-trigger i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 999px; }
+.live-value { text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); margin: 0; }
+
 /* chaves */
 .switches { display: flex; flex-direction: column; gap: var(--s3); }
 .switch { display: flex; align-items: center; gap: var(--s3); cursor: pointer; font-size: 0.95rem; }

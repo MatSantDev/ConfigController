@@ -128,6 +128,7 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
           {TRIGGERS.map((t) => <option key={t} value={t}>{functionName(t)}</option>)}
         </select>
         <button type="button" onClick={() => startCapture('trigger')}>{capture === 'trigger' ? 'Esperando… aperte no controle' : 'Escolher apertando no controle'}</button>
+        <p className="hint">L4, R4, PL e PR não são informados ao Windows: escolha na lista acima. Quem toca a macro é o próprio controle.</p>
         <label className="switch">
           <input type="checkbox" role="switch" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
           <span>Repetir até apertar de novo</span>

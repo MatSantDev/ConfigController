@@ -28,6 +28,26 @@ export const MANUAL: { id: string; titulo: string; itens: string[] }[] = [
     ],
   },
   {
+    id: 'perfis',
+    titulo: 'Perfis',
+    itens: [
+      'O botão de perfil é o oval no meio da frente, abaixo do Home. Cada aperto passa para o próximo perfil.',
+      'No app, o ponto ao lado de Perfil 1, 2 ou 3 mostra qual está ativo no controle.',
+      'Perfil vazio precisa ser criado e gravado antes (aba Perfil).',
+      'Por Bluetooth o botão de perfil não troca: use o cabo ou o receptor 2.4G.',
+    ],
+  },
+  {
+    id: 'modos',
+    titulo: 'Modos XInput e DInput',
+    itens: [
+      'XInput é o modo normal no Windows e o único em que este app configura o controle.',
+      'DInput (só pelo receptor 2.4G): desligue o controle, segure B e ligue com o Home. Essa combinação vem de relatos de usuários, não do manual oficial.',
+      'Para voltar ao XInput, desligue e ligue só com o Home.',
+      'Em DInput o app lê L4, R4, PL e PR na aba Teste ao vivo.',
+    ],
+  },
+  {
     id: 'turbo',
     titulo: 'Turbo',
     itens: [

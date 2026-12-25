@@ -54,6 +54,20 @@ não existir, gere-a (abaixo).
 
 **Abrir modo demo** mostra todas as telas sem controle nenhum.
 
+## Programa de Windows
+
+```powershell
+npm run dist
+```
+
+Gera `release/ConfiguradorUltimate2.exe`, que abre com dois cliques, sem
+navegador nem instalação. **Conectar controle** escolhe o 8BitDo sozinho. O
+arquivo não tem assinatura digital, então o Windows pode mostrar um aviso em
+outro PC. Para abrir sem gerar o `.exe`, use `npm run app`.
+
+O ícone é o `build/icon.svg`; depois de mudá-lo, rode
+`npx electron build/make-icon.mjs`.
+
 ## Desenvolver no Windows
 
 1. Instale o [Node.js LTS](https://nodejs.org) (versão 24.15 ou mais nova) e, se

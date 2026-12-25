@@ -11,6 +11,7 @@ import { ICONS } from './icons'
 import { functionName } from './names'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
+import { useGamepad } from './useGamepad'
 
 const PANELS: [PanelKey, string][] = [['buttons', 'Botões'], ['sticks', 'Analógicos'], ['triggers', 'Gatilhos'], ['rumble', 'Vibração'],
   ['leds', 'Luzes'], ['gyro', 'Giroscópio'], ['macros', 'Macros'], ['profile', 'Perfil']]
@@ -200,11 +201,16 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
   const { slot, edit, dirty } = ctx
   const { max, unit, both } = RANGES[sec]
   const pct = (v: number) => (Math.min(v, max) / max) * 100
+  // o que o controle está mandando agora, já com o que está gravado nele
+  const { snapshot } = useGamepad()
   return (
     <div className="cards">
       {SIDES.map(([side, k, name]) => {
         const short = `${k}${unit}`
         const value = (end: 'start' | 'end') => slot[sec][`${side}_${end}`]
+        const stick = snapshot[side]
+        const amount = sec === 'sticks' ? Math.min(1, Math.hypot(stick.x, stick.y)) : snapshot[side === 'left' ? 'lt' : 'rt']
+        const live = Math.round(amount * 100)
         return (
           <div key={side} className="card">
             <h3>{sec === 'sticks' ? `Analógico ${name}` : short}</h3>
@@ -213,12 +219,15 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
                 <circle className="outer" r={46} />
                 <circle className="reach" r={(pct(value('end')) * 46) / 100} />
                 <circle className="dead" r={(pct(value('start')) * 46) / 100} />
+                <circle className="live" r={5} cx={stick.x * 46} cy={stick.y * 46} />
               </svg>
             ) : (
               <div className="preview-trigger" aria-hidden="true">
                 <span style={{ left: `${pct(value('start'))}%`, right: `${100 - pct(value('end'))}%` }} />
+                <i className="live" style={{ width: `${live}%` }} />
               </div>
             )}
+            <p className="live-value">{`Agora: ${live}%`}</p>
             {(['start', 'end'] as const).map((end) => (
               <Slider key={end} id={`${sec}-${side}_${end}`} label={`${short} ${RANGES[sec][end]}`} max={max} value={value(end)}
                 changed={dirty(`${sec}/${side}_${end}`)} onChange={(v) => edit((s) => void (s[sec][`${side}_${end}`] = v))} />
@@ -231,6 +240,7 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
         <h3>Os dois</h3>
         <Features {...ctx} list={both} />
         <UnknownFeatures {...ctx} />
+        <p className="hint">"Agora" mostra o que o controle está enviando, com a configuração já gravada nele. Aperte um botão se nada se mexer.</p>
       </div>
     </div>
   )

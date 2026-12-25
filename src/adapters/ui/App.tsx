@@ -20,6 +20,7 @@ import { Review } from './Review'
 import { initial, reducer } from './state'
 import { NoChannelError, type Wiring } from './wiring'
 import './styles.css'
+import { useControllerMode } from './useControllerMode'
 
 // espera parar de mexer antes de gravar sozinho
 const AUTO_MS = 1000
@@ -92,6 +93,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
 }
 
 export function App({ wiring }: { wiring: Wiring }) {
+  const mode = useControllerMode()
   const [s, dispatch] = useReducer(reducer, initial)
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [panel, setPanel] = useState<PanelKey>('buttons')
@@ -261,6 +263,7 @@ export function App({ wiring }: { wiring: Wiring }) {
           <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
           <span translate="no">8BitDo Ultimate 2</span>
           <span className="tag">Web</span>
+          {mode && <span className="tag" role="status" aria-label="Modo do controle">{mode}</span>}
         </div>
         <nav className="views" aria-label="Seções">
           {VIEWS.map(([key, text]) => (
@@ -305,7 +308,7 @@ export function App({ wiring }: { wiring: Wiring }) {
               <h1 id="device-title" translate="no">Ultimate 2</h1>
               <p className="sub">{`Perfil ativo no controle: ${activeProfile({ ...doc, cur_slot: activeSlot! })}`}</p>
               {activeSlot !== s.profile && (
-                <p className="warn">{`O ${profileLabel(s.profile)} não é o perfil ativo no controle: o que você mudar só vale depois de ativá-lo no botão de perfil.`}</p>
+                <p className="warn">{`O ${profileLabel(s.profile)} não é o perfil ativo no controle: o que você mudar só vale depois de ativá-lo no botão de perfil (o oval abaixo do Home).`}</p>
               )}
               <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} leds={{ theme: s.theme, slot: doc.slots[s.profile] }} />
               <p className="hint">{s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}</p>
