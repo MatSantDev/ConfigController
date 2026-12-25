@@ -134,6 +134,9 @@ export function App({ wiring }: { wiring: Wiring }) {
     }
   }, [session, busy])
 
+  // o ícone da bandeja copia daqui enquanto a janela está aberta
+  useEffect(() => void (window.lastBattery = live?.battery ?? null), [live])
+
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
     const field = jump && document.getElementById(jump.field)

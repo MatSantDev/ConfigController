@@ -10,7 +10,7 @@ só entra na `main` depois de testada no controle real.
 | 2 | Clicar no desenho para editar (feita) | P |
 | 3 | Copiar um perfil para outro (feita) | P |
 | 4 | Biblioteca de perfis (feita) | M |
-| 5 | Ícone na bandeja com a bateria | M |
+| 5 | Ícone na bandeja com a bateria (feita) | M |
 | 6 | Dividir os arquivos grandes | M |
 | 7 | Instalador com atualização automática | M |
 | 8 | Suporte a outros controles | G |
