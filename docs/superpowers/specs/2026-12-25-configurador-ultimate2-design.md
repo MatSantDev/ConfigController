@@ -1,6 +1,6 @@
 # Configurador para 8BitDo Ultimate 2: desenho
 
-Data: 2026-12-25. Situação: aprovado pelo usuário, com os acréscimos de 2026-12-25 abaixo.
+Data: 2026-12-25. Situação: implementado. A interface passou a usar o design do projeto de origem; ver ../../ARQUITETURA.md.
 
 ## Objetivo
 

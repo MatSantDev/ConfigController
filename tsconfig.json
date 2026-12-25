@@ -8,7 +8,7 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "w3c-web-hid"]
+    "types": ["vite/client", "w3c-web-hid", "vitest/globals"]
   },
   "include": ["src"]
 }

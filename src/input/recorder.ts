@@ -1,5 +1,5 @@
-import type { Step } from '../core/domain/macros'
-import { STEP_BUTTONS, MAX_STEPS } from '../core/domain/macros'
+import type { Step } from '../domain/macros'
+import { STEP_BUTTONS, MAX_STEPS } from '../domain/macros'
 import { BUTTON_IDS, STICK_THRESHOLD, type InputId, type Snapshot } from './snapshot'
 
 export type Sample = Pick<Step, 'buttons' | 'ls' | 'rs'>

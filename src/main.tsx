@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './ui/App'
-import './ui/style.css'
+import { App } from './adapters/ui/App'
+import { browserWiring } from './adapters/ui/wiring'
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <App />
+    <App wiring={browserWiring()} />
   </StrictMode>,
 )

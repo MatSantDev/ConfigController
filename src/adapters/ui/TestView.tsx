@@ -1,0 +1,55 @@
+import { useEffect, useRef, useState } from 'react'
+import { IDLE, type LiveInput, type LivePart } from '../../domain/live-input'
+import { PROTOCOL_NAME } from '../../input/recorder'
+import { newlyActive, readSnapshot, type InputId, type Snapshot } from '../../input/snapshot'
+import { describeInput } from './labels'
+import { Pad } from './Pad'
+import { useGamepad } from './useGamepad'
+
+const SHOWN_APART: InputId[] = ['LT', 'RT', 'LStick', 'RStick']
+
+export function toLive(s: Snapshot): LiveInput {
+  const pressed = [...s.active].filter((id) => !SHOWN_APART.includes(id)).map((id) => (PROTOCOL_NAME[id] ?? id) as LivePart)
+  const axis = ({ x, y }: { x: number; y: number }) => [s.active.size ? x : 0, s.active.size ? y : 0] as const
+  return s.active.size ? { pressed, lt: s.lt, rt: s.rt, left: axis(s.left), right: axis(s.right) } : IDLE
+}
+
+export function TestView() {
+  const { snapshot, name } = useGamepad()
+  const previous = useRef(readSnapshot(null))
+  const nextKey = useRef(0)
+  const [log, setLog] = useState<{ key: number; text: string }[]>([])
+
+  useEffect(() => {
+    const entries = newlyActive(previous.current, snapshot).map((id) => ({ key: nextKey.current++, text: describeInput(id, snapshot) }))
+    previous.current = snapshot
+    if (entries.length) setLog((old) => [...entries.reverse(), ...old].slice(0, 8))
+  }, [snapshot])
+
+  return (
+    <section className="device" aria-labelledby="test-title">
+      <h1 id="test-title">Teste ao vivo</h1>
+      <p className="sub">{name ?? 'Aperte um botão no controle para começar.'}</p>
+      {!snapshot.standard && (
+        <p className="warn">O navegador não reconheceu o formato deste controle: os botões podem não acender. Use o receptor 2.4G ou o cabo.</p>
+      )}
+      <div className="test-pad"><Pad input={toLive(snapshot)} /></div>
+      <div className="cards test-cards">
+        <div className="card">
+          <h3>Gatilhos e analógicos</h3>
+          {(['LT', 'RT'] as const).map((id) => {
+            const value = id === 'LT' ? snapshot.lt : snapshot.rt
+            return <label key={id} className="meter">{id} <meter min={0} max={1} value={value} /> <span>{Math.round(value * 100)}%</span></label>
+          })}
+          <p className="hint">Esquerdo: X {snapshot.left.x.toFixed(2)} · Y {snapshot.left.y.toFixed(2)}</p>
+          <p className="hint">Direito: X {snapshot.right.x.toFixed(2)} · Y {snapshot.right.y.toFixed(2)}</p>
+        </div>
+        <div className="card">
+          <h3>Últimos acionados</h3>
+          {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
+        </div>
+      </div>
+      <p className="hint">Star, L4, R4, PL e PR não são informados ao navegador.</p>
+    </section>
+  )
+}
