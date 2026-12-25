@@ -41,7 +41,14 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
   botão próprio, e o salvamento automático, que vem desligado.
 - Antes de gravar o registro, o app relê o perfil ativo para não desfazer uma
   troca feita no botão do controle.
-- Antes da primeira gravação de cada conexão, o app baixa um backup.
+- Antes da primeira gravação de cada conexão, o app baixa um backup. No `.exe` ele
+  vai direto para Downloads (`electron/main.mjs`), com nome que nunca sobrescreve
+  outro.
+- A restauração confere todas as macros do arquivo antes de gravar qualquer coisa.
+  `macros: null` no backup quer dizer "não mexer nas macros"; lista vazia manda
+  apagar.
+- Depois de um pedido repetido por falta de resposta, o app espera a resposta
+  atrasada passar antes do próximo pedaço (`transfer`, em `link.ts`).
 - Depois de gravar, relê e compara.
 - O registro só é alterado nos campos que mudaram, e o CRC é recalculado.
 - **Macros só em modo XInput.** Em modo Switch a gravação corrompe os passos; no

@@ -22,12 +22,29 @@ function toLive(s: Snapshot): LiveInput {
 function useDinput() {
   const [state, setState] = useState<DinputState | null>(null)
   const [problem, setProblem] = useState('')
+  const [opened, setOpened] = useState(false)
   const close = useRef<(() => Promise<void>) | null>(null)
+  const mounted = useRef(true)
 
-  useEffect(() => () => void close.current?.(), [])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      void close.current?.()
+    }
+  }, [])
+
+  // receptor tirado: volta para a leitura normal em vez de congelar no último estado
+  function lost() {
+    void close.current?.()
+    close.current = null
+    setState(null)
+    setOpened(false)
+  }
 
   async function open() {
     setProblem('')
+    setOpened(true)
     let latest: DinputState | null = null
     let frame = 0
     try {
@@ -35,15 +52,19 @@ function useDinput() {
         latest = next
         frame ||= requestAnimationFrame(() => {
           frame = 0
-          setState(latest)
+          if (close.current) setState(latest)
         })
-      })
+      }, lost)
+      if (!close.current) setOpened(false)
+      // saiu da aba com o seletor aberto
+      else if (!mounted.current) void close.current()
     } catch (e) {
+      setOpened(false)
       setProblem(`Não deu para abrir o receptor: ${(e as Error).message}`)
     }
   }
 
-  return { state, problem, open }
+  return { state, problem, opened, open }
 }
 
 export function TestView() {
@@ -58,7 +79,8 @@ export function TestView() {
   useEffect(() => {
     const entries = newlyActive(previous.current, snapshot).map((id) => ({ key: nextKey.current++, text: describeInput(id, snapshot) }))
     previous.current = snapshot
-    if (entries.length) setLog((old) => [...entries.reverse(), ...old].slice(0, 8))
+    entries.reverse()
+    if (entries.length) setLog((old) => [...entries, ...old].slice(0, 8))
   }, [snapshot])
 
   return (
@@ -87,7 +109,7 @@ export function TestView() {
       {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
       <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
       {'hid' in navigator && !dinput.state && (
-        <button type="button" onClick={() => void dinput.open()}>Ler botões extras (modo DInput)</button>
+        <button type="button" disabled={dinput.opened} onClick={() => void dinput.open()}>{dinput.opened ? 'Aperte um botão no controle…' : 'Ler botões extras (modo DInput)'}</button>
       )}
       {dinput.problem && <p className="warn" role="alert">{dinput.problem}</p>}
     </section>

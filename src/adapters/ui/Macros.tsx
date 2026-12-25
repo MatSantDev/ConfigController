@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ConfigSession } from '../../application/config-session'
 import type { ConfigRecord } from '../../domain/config-record'
-import { LOOP, MAX_STEPS, STEP_BUTTONS, TRIGGERS, XINPUT_MODE, isPresent, triggerName, type MacroDraft, type Step } from '../../domain/macros'
+import { LOOP, MAX_STEPS, STEP_BUTTONS, TRIGGERS, XINPUT_MODE, isPresent, planMacro, triggerName, type MacroDraft, type Step } from '../../domain/macros'
 import type { ProfileIndex } from '../../domain/values'
 import { captureInto, moveStep, recordSteps, toSample, type Sample } from '../../input/recorder'
 import { Segmented } from './Gyro'
@@ -109,7 +109,17 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
   if (slot.flag !== 'enabled') return <p className="warn">Este perfil está vazio. Crie-o em Perfil.</p>
 
   const setStep = (i: number, patch: Partial<Step>) => setSteps((old) => old.map((s, j) => (j === i ? { ...s, ...patch } : s)))
-  const save = (list: Step[]) => onSave({ slot: profile, index, name, trigger, cycles: loop ? 'loop' : cycles, intervalMs: interval, steps: list })
+  // confere antes: depois de uma falha a tela relê o controle e os passos editados se perderiam
+  const save = (list: Step[]) => {
+    const draft: MacroDraft = { slot: profile, index, name, trigger, cycles: loop ? 'loop' : cycles, intervalMs: interval, steps: list }
+    try {
+      planMacro(doc, draft)
+    } catch (e) {
+      return setProblem((e as Error).message)
+    }
+    setProblem('')
+    onSave(draft)
+  }
 
   return (
     <div className="cards">

@@ -8,7 +8,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.2.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.2.1**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -25,7 +25,9 @@ e a hora do build.
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
-oficial.
+oficial. Antes da primeira gravação de cada conexão o app também salva um
+`backup-ultimate2-antes-de-gravar.json`; no `.exe` ele vai direto para a pasta
+Downloads, sem perguntar.
 
 ## O que ele faz
 

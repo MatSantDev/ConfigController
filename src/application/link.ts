@@ -49,6 +49,8 @@ export class ControllerLink {
   // perfil ativo: só o cabeçalho do registro
   async currentSlot(): Promise<number | null> {
     const r = await this.call(CMD_READ, { total: 20, offset: 0, length: 20 })
+    // resposta atrasada daqui não pode cair no meio de uma leitura do registro, que usa o mesmo comando
+    if (!r) await sleep(this.opts.timeoutMs)
     return r && r.length >= 20 ? r.data[18]! | (r.data[19]! << 8) : null
   }
 
@@ -104,44 +106,42 @@ export class ControllerLink {
     if (!(await this.call(CMD_SET_THEME, { sub: theme }))) throw new NoAnswerError('o controle não confirmou o tema de LED')
   }
 
-  async readConfig(): Promise<Uint8Array> {
-    const buf = new Uint8Array(CFG_SIZE)
-    let got = 0
+  // Repete cada pedaço até o controle aceitar. step devolve quantos bytes andaram, ou null sem resposta.
+  private async transfer(size: number, failure: string, step: (off: number) => Promise<number | null>): Promise<void> {
+    let off = 0
     let tries = 0
-    while (got < CFG_SIZE) {
-      const r = await this.call(CMD_READ, { total: CFG_SIZE, offset: got, length: Math.min(CHUNK, CFG_SIZE - got) })
-      if (!r?.length) {
-        if (++tries >= RETRIES) throw new NoAnswerError(`leitura falhou no offset ${got}`)
+    while (off < size) {
+      const n = await step(off)
+      if (!n) {
+        if (++tries >= RETRIES) throw new NoAnswerError(`${failure} no offset ${off}`)
         continue
       }
+      // a resposta da tentativa anterior ainda pode chegar e seria tomada pela do próximo pedaço
+      if (tries) await sleep(this.opts.timeoutMs)
       tries = 0
-      buf.set(r.data.subarray(0, CFG_SIZE - got), got)
-      got += r.data.length
+      off += n
     }
+  }
+
+  private async read(size: number, chunk: number, failure: string, request: (off: number, length: number) => Promise<Reply | null>): Promise<Uint8Array> {
+    const buf = new Uint8Array(size)
+    await this.transfer(size, failure, async (off) => {
+      const r = await request(off, Math.min(chunk, size - off))
+      if (!r?.length) return null
+      const data = r.data.subarray(0, size - off)
+      buf.set(data, off)
+      return data.length
+    })
     return buf
   }
 
-  // Escreve o registro inteiro e manda o commit pra flash.
-  async writeConfig(data: Uint8Array): Promise<void> {
-    if (data.length !== CFG_SIZE) throw new Error(`o registro tem que ter ${CFG_SIZE} bytes, veio ${data.length}`)
+  // desliga os reports durante a escrita e religa sempre, pra não largar o controle sem report
+  private async quietly(write: () => Promise<void>): Promise<void> {
     await this.report(false)
     try {
-      let off = 0
-      let tries = 0
-      while (off < CFG_SIZE) {
-        const r = await this.call(CMD_WRITE, { data: data.subarray(off, off + CHUNK), total: CFG_SIZE, offset: off })
-        if (!r?.length) {
-          if (++tries >= RETRIES) throw new NoAnswerError(`escrita falhou no offset ${off}`)
-          continue
-        }
-        tries = 0
-        off += r.length
-      }
-      await sleep(this.opts.settleMs)
-      const ok = await this.call(CMD_COMMIT, { sub: COMMIT_KEY, withCrc: false }, this.opts.commitTimeoutMs)
-      if (!ok) throw new NoAnswerError('o controle não confirmou a gravação')
+      await write()
+      await this.commit()
     } finally {
-      // o Python só religa no caminho do commit; aqui religa sempre pra não largar o controle sem report
       await this.report(true)
     }
   }
@@ -152,21 +152,20 @@ export class ControllerLink {
     if (!ok) throw new NoAnswerError('o controle não confirmou a gravação')
   }
 
-  async readMacro(mode: number, slot: number, index: number, size: number): Promise<Uint8Array> {
-    const buf = new Uint8Array(size)
-    let got = 0
-    let tries = 0
-    while (got < size) {
-      const r = await this.call(CMD_MACRO_READ, { sub: (mode << 8) | slot, total: size, offset: index * MACRO_AREA + got, length: Math.min(MACRO_CHUNK, size - got) })
-      if (!r?.length) {
-        if (++tries >= RETRIES) throw new NoAnswerError('não deu para ler a macro')
-        continue
-      }
-      tries = 0
-      buf.set(r.data.subarray(0, size - got), got)
-      got += r.data.length
-    }
-    return buf
+  readConfig(): Promise<Uint8Array> {
+    return this.read(CFG_SIZE, CHUNK, 'leitura falhou', (offset, length) => this.call(CMD_READ, { total: CFG_SIZE, offset, length }))
+  }
+
+  // Escreve o registro inteiro e manda o commit pra flash.
+  async writeConfig(data: Uint8Array): Promise<void> {
+    if (data.length !== CFG_SIZE) throw new Error(`o registro tem que ter ${CFG_SIZE} bytes, veio ${data.length}`)
+    await this.quietly(() => this.transfer(CFG_SIZE, 'escrita falhou', async (offset) =>
+      (await this.call(CMD_WRITE, { data: data.subarray(offset, offset + CHUNK), total: CFG_SIZE, offset }))?.length ?? null))
+  }
+
+  readMacro(mode: number, slot: number, index: number, size: number): Promise<Uint8Array> {
+    return this.read(size, MACRO_CHUNK, 'não deu para ler a macro', (off, length) =>
+      this.call(CMD_MACRO_READ, { sub: (mode << 8) | slot, total: size, offset: index * MACRO_AREA + off, length }))
   }
 
   // apaga os 4 KB da macro, grava em pedaços de 32 bytes (completados com 0xFF) e salva
@@ -175,28 +174,15 @@ export class ControllerLink {
     const base = index * MACRO_AREA
     const data = new Uint8Array(Math.ceil(steps.length / MACRO_CHUNK) * MACRO_CHUNK).fill(0xff)
     data.set(steps)
-    await this.report(false)
-    try {
+    await this.quietly(async () => {
       // no apagar, o tamanho da área ocupa o lugar de len e crc
       const erase = buildRequest(CMD_MACRO_ERASE, { sub, offset: base, withCrc: false })
       new DataView(erase.buffer).setUint32(6, MACRO_AREA, true)
       if (!(await this.exchange(CMD_MACRO_ERASE, {}, this.opts.commitTimeoutMs, erase))) {
         throw new NoAnswerError('o controle não confirmou que apagou a macro')
       }
-      let off = 0
-      let tries = 0
-      while (off < data.length) {
-        const r = await this.call(CMD_MACRO_WRITE, { sub, data: data.subarray(off, off + MACRO_CHUNK), total: base + data.length, offset: base + off })
-        if (!r?.length) {
-          if (++tries >= RETRIES) throw new NoAnswerError('falha ao gravar a macro')
-          continue
-        }
-        tries = 0
-        off += r.length
-      }
-      await this.commit()
-    } finally {
-      await this.report(true)
-    }
+      await this.transfer(data.length, 'falha ao gravar a macro', async (off) =>
+        (await this.call(CMD_MACRO_WRITE, { sub, data: data.subarray(off, off + MACRO_CHUNK), total: base + data.length, offset: base + off }))?.length ?? null)
+    })
   }
 }

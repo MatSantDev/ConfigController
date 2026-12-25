@@ -34,7 +34,7 @@ const GROUPS: [string, Button[]][] = [
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
 // categorias q têm um padrão próprio; macros e perfil não
 const RESETTABLE: Partial<Record<PanelKey, Section>> = { buttons: 'buttons', sticks: 'sticks', triggers: 'triggers', rumble: 'rumble', leds: 'leds', gyro: 'gyro' }
-const PRESETS =['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
+const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
 interface Props {
   state: State
@@ -315,7 +315,7 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
           </div>
         ))}
         <Slider id="hot-speed" label="Velocidade" max={15} value={slot.led_hotwheel.speed} changed={dirty('led_hotwheel/speed')}
-          onChange={(v) => edit((s) => void (s.led_hotwheel.speed = Math.max(1, v)))} />
+          onChange={(v) => edit((s) => void (s.led_hotwheel.speed = Math.min(15, Math.max(1, v))))} />
       </div>
       <div className="card">
         <h3>Cor fixa</h3>
@@ -390,9 +390,9 @@ function Gyro({ slot, edit, dirtyGyro }: Ctx & { dirtyGyro: boolean }) {
           <div className="card">
             <h3>Ajustes</h3>
             <Slider id="gyro-sens" label="Sensibilidade" max={10} value={g.sensitivity} changed={false}
-              onChange={(v) => edit((s) => void (s.sixaxis.sensitivity = Math.max(1, v)))} />
+              onChange={(v) => edit((s) => void (s.sixaxis.sensitivity = Math.min(10, Math.max(1, v))))} />
             <Slider id="gyro-dead" label="Compensação de zona morta (%)" max={100} value={g.dead_compensate} changed={false}
-              onChange={(v) => edit((s) => void (s.sixaxis.dead_compensate = v))} />
+              onChange={(v) => edit((s) => void (s.sixaxis.dead_compensate = Math.min(100, Math.max(0, v))))} />
           </div>
         </>
       )}

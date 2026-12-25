@@ -24,6 +24,8 @@ export type Action =
   | { type: 'busy'; text: string }
   | { type: 'loaded'; snap: Snapshot; demo: boolean; text: string }
   | { type: 'failed'; text: string }
+  // terminou sem mexer no controle nem nas edições
+  | { type: 'done'; text: string }
   | { type: 'disconnected' }
   | { type: 'profile'; index: ProfileIndex }
   | { type: 'edit'; fn: (doc: ConfigDoc) => void }
@@ -43,6 +45,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, phase: 'ready', demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
+    case 'done':
+      return { ...s, phase: 'ready', status: { tone: 'ok', text: a.text } }
     case 'disconnected':
       return { ...initial, status: { tone: 'info', text: 'Desconectado.' } }
     case 'profile':

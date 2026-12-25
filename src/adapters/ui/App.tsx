@@ -36,7 +36,7 @@ const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
 type View = 'config' | 'save' | 'test' | 'manual'
-const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'],['test', 'Teste ao vivo'], ['manual', 'Manual']]
+const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'], ['test', 'Teste ao vivo'], ['manual', 'Manual']]
 
 function message(e: unknown): string {
   if (e instanceof NoAnswerError) {
@@ -191,7 +191,9 @@ export function App({ wiring }: { wiring: Wiring }) {
         const out = await job(sess, snap as Snapshot)
         dispatch({ type: 'loaded', snap: { ...(snap as Snapshot), ...out }, demo: s.demo, text: done })
       } catch (e) {
-        dispatch({ type: 'loaded', snap: await sess.readConfig(), demo: s.demo, text: '' })
+        // se nem reler der certo, o erro que interessa ainda é o primeiro
+        const read = await sess.readConfig().catch(() => null)
+        if (read) dispatch({ type: 'loaded', snap: read, demo: s.demo, text: '' })
         throw e
       }
     })
@@ -203,8 +205,8 @@ export function App({ wiring }: { wiring: Wiring }) {
     (sess, current) => sess.restore(current.record, backup))
 
   const exportBackup = () => run('Lendo tudo do controle…', async () => {
-    await downloadBackup(`backup-ultimate2-${new Date().toISOString().slice(0, 10)}.json`)
-    dispatch({ type: 'loaded', snap: snap as Snapshot, demo: s.demo, text: 'Backup baixado.' })
+    await downloadBackup(`backup-ultimate2-${new Date().toLocaleDateString('sv-SE')}.json`)
+    dispatch({ type: 'done', text: 'Backup baixado.' })
   })
 
   const confirm = () => run('Gravando, salvando na flash e relendo para conferir…', async () => {

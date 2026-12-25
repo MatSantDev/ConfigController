@@ -1,8 +1,9 @@
 // Casos de uso da sessão de config, o fluxo do `u2ctl apply`: liga o dreno, lê primeiro, planeja,
 // só grava plano confirmado e validado, manda commit pra flash e relê pra conferir.
 import { ConfigRecord } from '../domain/config-record'
+import { THEMES } from '../domain/packet'
 import type { ControllerInfo } from '../domain/packet'
-import type { ConfigDoc } from '../domain/types'
+import type { ConfigDoc, Slot } from '../domain/types'
 import { ledTheme } from '../domain/values'
 import { ControllerLink, NoAnswerError } from './link'
 import type { LinkOpts } from './link'
@@ -10,8 +11,7 @@ import type { InputDrain, ReportChannel } from './ports'
 import type { LiveInput } from '../domain/live-input'
 import { fromHex, toHex } from './backup'
 import type { Backup, BackupMacro } from './backup'
-import { LOOP, XINPUT_MODE, isPresent, triggerName } from '../domain/macros'
-import { STEP_SIZE, decodeSteps, planMacro } from '../domain/macros'
+import { LOOP, STEP_SIZE, XINPUT_MODE, decodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
 import type { MacroDraft, Step } from '../domain/macros'
 
 export class VerifyError extends Error {
@@ -42,6 +42,19 @@ export interface Plan {
 
 declare const confirmedBrand: unique symbol
 export type ConfirmedPlan = Plan & { readonly [confirmedBrand]: true }
+
+const ERASED = '0xffffffff'
+
+// Flash apagada volta com valores fora de faixa. Nessas seções só o flag importa: o resto fica como está no controle.
+function keepErased(wanted: Slot, current: Slot): Slot {
+  const out: Record<string, unknown> = { ...wanted }
+  for (const [key, section] of Object.entries(wanted)) {
+    if (typeof section === 'object' && !Array.isArray(section) && section.flag === ERASED) out[key] = { ...(current[key as keyof Slot] as object), flag: ERASED }
+  }
+  return out as unknown as Slot
+}
+
+const emptyMacro = (slot: 0 | 1 | 2, index: number): MacroDraft => ({ slot, index, name: '', trigger: '', cycles: 1, intervalMs: 0, steps: [] })
 
 export class ConfigSession {
   private readonly link: ControllerLink
@@ -181,7 +194,7 @@ export class ConfigSession {
     }
 
     const final = current.withChanges(next)
-    return final.changed.length ? this.writeVerified(final.next, current) : final.next
+    return final.changed.length ? this.writeVerified(final.next, current) : current
   }
 
   private async writeVerified(wanted: ConfigRecord, base: ConfigRecord): Promise<ConfigRecord> {
@@ -195,10 +208,13 @@ export class ConfigSession {
 
   async backup(record: ConfigRecord, theme: number | null): Promise<Backup> {
     const doc = record.toDoc()
+    const registro = toHex(record.toBytes())
+    // fora do XInput os passos não são lidos; uma lista vazia mandaria apagar as macros ao restaurar
+    if (doc.gamepad_mode !== XINPUT_MODE) return { formato: 'ultimate2-backup-1', tema: theme, registro, macros: null }
     const macros: BackupMacro[] = []
     for (const slot of [0, 1, 2] as const) {
       const { flag, macros: section } = doc.slots[slot]
-      if (flag !== 'enabled' || section.flag !== 'enabled' || doc.gamepad_mode !== XINPUT_MODE) continue
+      if (flag !== 'enabled' || section.flag !== 'enabled') continue
       for (const [index, m] of section.records.entries()) {
         if (!isPresent(m)) continue
         macros.push({
@@ -207,7 +223,7 @@ export class ConfigSession {
         })
       }
     }
-    return { formato: 'ultimate2-backup-1', tema: theme, registro: toHex(record.toBytes()), macros }
+    return { formato: 'ultimate2-backup-1', tema: theme, registro, macros }
   }
 
   // Regrava os campos conhecidos do backup sobre o que está no controle (o CRC é recalculado) e depois
@@ -219,22 +235,34 @@ export class ConfigSession {
   private async restoreNow(base: ConfigRecord, backup: Backup): Promise<{ record: ConfigRecord; theme: number | null }> {
     const wanted = ConfigRecord.fromBytes(fromHex(backup.registro)).toDoc()
     const current = base.toDoc()
-    for (const slot of [0, 1, 2] as const) wanted.slots[slot].macros = current.slots[slot].macros
+    for (const slot of [0, 1, 2] as const) wanted.slots[slot] = { ...keepErased(wanted.slots[slot], current.slots[slot]), macros: current.slots[slot].macros }
     wanted.gamepad_mode = current.gamepad_mode
     const { next, changed } = base.withChanges(wanted)
-    let record = changed.length ? await this.writeVerified(next, base) : base
+    const doc = next.toDoc()
+    const saved = doc.gamepad_mode === XINPUT_MODE ? (backup.macros ?? []).filter((m) => doc.slots[m.slot]?.flag === 'enabled') : []
+    // confere todas antes de gravar: um arquivo ruim não pode deixar a restauração pela metade
+    saved.reduce((d, m) => planMacro(d, m).next, this.withoutMacros(doc))
 
-    for (const slot of backup.macros ? ([0, 1, 2] as const) : []) {
-      for (let index = 0; index < 4; index++) {
-        const doc = record.toDoc()
-        if (doc.gamepad_mode !== XINPUT_MODE || doc.slots[slot].flag !== 'enabled') continue
-        const saved = backup.macros!.find((m) => m.slot === slot && m.index === index)
-        const has = isPresent(doc.slots[slot].macros.records[index]!)
-        if (!saved && !has) continue
-        record = await this.saveMacroNow(record, saved ?? { slot, index, name: '', trigger: '', cycles: 1, intervalMs: 0, steps: [] })
+    let record = changed.length ? await this.writeVerified(next, base) : base
+    if (backup.macros && doc.gamepad_mode === XINPUT_MODE) {
+      // apaga primeiro o que sobra ou muda de botão, senão duas macros disputariam o mesmo botão no meio do caminho
+      for (const slot of [0, 1, 2] as const) {
+        if (doc.slots[slot].flag !== 'enabled') continue
+        for (const [index, m] of doc.slots[slot].macros.records.entries()) {
+          const keep = saved.some((x) => x.slot === slot && x.index === index && x.trigger === triggerName(m))
+          if (isPresent(m) && !keep) record = await this.saveMacroNow(record, emptyMacro(slot, index))
+        }
       }
+      for (const m of saved) record = await this.saveMacroNow(record, m)
     }
-    const theme = backup.tema === null ? await this.link.getTheme() : await this.setThemeNow(backup.tema)
+    // tema que este app não conhece não dá para gravar: fica o do controle
+    const theme = backup.tema !== null && backup.tema in THEMES ? await this.setThemeNow(backup.tema) : await this.link.getTheme()
     return { record, theme }
+  }
+
+  private withoutMacros(doc: ConfigDoc): ConfigDoc {
+    const out = structuredClone(doc)
+    for (const { macros } of out.slots) for (const m of macros.records) m.max_steps = 0
+    return out
   }
 }

@@ -5,7 +5,7 @@ import { parseDinput } from '../input/dinput'
 export type DinputState = NonNullable<ReturnType<typeof parseDinput>>
 
 // devolve a função que fecha, ou null se a pessoa cancelou o seletor
-export async function openDinput(hid: HID, onState: (s: DinputState) => void): Promise<(() => Promise<void>) | null> {
+export async function openDinput(hid: HID, onState: (s: DinputState) => void, onLost: () => void = () => {}): Promise<(() => Promise<void>) | null> {
   const [device] = await hid.requestDevice({ filters: [{ vendorId: VID, productId: 0x6012 }] })
   if (!device) return null
   if (!device.opened) await device.open()
@@ -16,8 +16,11 @@ export async function openDinput(hid: HID, onState: (s: DinputState) => void): P
     const state = parseDinput(report)
     if (state) onState(state)
   }
+  const lost = (e: HIDConnectionEvent) => { if (e.device === device) onLost() }
   device.addEventListener('inputreport', listen)
+  hid.addEventListener('disconnect', lost)
   return async () => {
+    hid.removeEventListener('disconnect', lost)
     device.removeEventListener('inputreport', listen)
     await device.close()
   }

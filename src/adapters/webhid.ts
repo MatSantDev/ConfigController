@@ -33,7 +33,7 @@ export class WebHidTransport implements ReportChannel {
     try {
       if (!this.device.opened) await this.device.open()
     } catch (e) {
-      throw new Error('Não deu pra abrir o canal de config do controle. No Linux o Chrome precisa da regra udev 70-8bitdo-u2.rules pra abrir o hidraw.', { cause: e })
+      throw new Error('Não deu pra abrir o canal de config do controle. Feche o Ultimate Software V2 e tente de novo. No Linux o Chrome precisa da regra udev 70-8bitdo-u2.rules pra abrir o hidraw.', { cause: e })
     }
     this.device.addEventListener('inputreport', this.onInput)
   }
@@ -44,8 +44,12 @@ export class WebHidTransport implements ReportChannel {
   }
 
   // o report id (0x81) vai separado no WebHID; o resto são os 63 bytes do pedido
-  send(report: Uint8Array): Promise<void> {
-    return this.device.sendReport(report[0] as number, report.slice(1))
+  async send(report: Uint8Array): Promise<void> {
+    try {
+      await this.device.sendReport(report[0] as number, report.slice(1))
+    } catch (e) {
+      throw new Error('A conexão com o controle caiu. Clique em Desconectar e conecte de novo.', { cause: e })
+    }
   }
 
   onReport(cb: (r: Uint8Array) => void): () => void {
