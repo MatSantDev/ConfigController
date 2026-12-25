@@ -261,7 +261,7 @@ export function App({ wiring }: { wiring: Wiring }) {
   })
 
   // gravação automática, só quando ligada; se falhar, desliga para não ficar tentando
-  const autoPlan = autoSave && pending && 'plan' in pending && pending.count > 0 && !needsReview(changed) ? pending.plan : null
+  const autoPlan = autoSave && !s.holdAuto && pending && 'plan' in pending && pending.count > 0 && !needsReview(changed) ? pending.plan : null
   useEffect(() => {
     if (!autoPlan || s.phase !== 'ready') return
     const timer = setTimeout(() => void run('Salvando automaticamente…', async () => {

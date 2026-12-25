@@ -1,8 +1,9 @@
 // Estado da tela. Edição fica só aqui (staged) até a confirmação; o controle só vê o plano confirmado.
 import type { Plan, Snapshot } from '../../application/config-session'
+import { copySlot } from '../../domain/copy-profile'
 import type { ConfigRecord } from '../../domain/config-record'
 import type { ConfigDoc } from '../../domain/types'
-import type { ProfileIndex } from '../../domain/values'
+import { profileLabel, type ProfileIndex } from '../../domain/values'
 
 interface Status {
   tone: 'info' | 'ok' | 'error'
@@ -17,6 +18,8 @@ export interface State {
   profile: ProfileIndex
   plan: Plan | null
   status: Status | null
+  // há uma cópia de perfil na tela: o salvamento automático espera a revisão
+  holdAuto: boolean
 }
 
 export type Action =
@@ -30,18 +33,19 @@ export type Action =
   | { type: 'edit'; fn: (doc: ConfigDoc) => void }
   | { type: 'theme'; theme: number }
   | { type: 'discard' }
+  | { type: 'copy'; to: ProfileIndex }
   | { type: 'review'; plan: Plan }
   | { type: 'cancel' }
   | { type: 'written'; record: ConfigRecord; theme: number | null }
 
-export const initial: State = { phase: 'idle', snap: null, doc: null, theme: null, profile: 0, plan: null, status: null }
+export const initial: State = { phase: 'idle', snap: null, doc: null, theme: null, profile: 0, plan: null, status: null, holdAuto: false }
 
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'busy':
       return { ...s, phase: 'busy', status: { tone: 'info', text: a.text } }
     case 'loaded':
-      return { ...s, phase: 'ready', snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
+      return { ...s, phase: 'ready', snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text }, holdAuto: false }
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'done':
@@ -57,10 +61,16 @@ export function reducer(s: State, a: Action): State {
       a.fn(doc)
       return { ...s, doc }
     }
+    case 'copy':
+      if (!s.doc) return s
+      return {
+        ...s, doc: copySlot(s.doc, s.profile, a.to), holdAuto: true,
+        status: { tone: 'info', text: `${profileLabel(s.profile)} copiado para o ${profileLabel(a.to)}. Falta revisar e gravar.` },
+      }
     case 'theme':
       return { ...s, theme: a.theme }
     case 'discard':
-      return s.snap ? { ...s, doc: s.snap.record.toDoc(), theme: s.snap.theme, status: { tone: 'info', text: 'Edições descartadas.' } } : s
+      return s.snap ? { ...s, doc: s.snap.record.toDoc(), theme: s.snap.theme, status: { tone: 'info', text: 'Edições descartadas.' }, holdAuto: false } : s
     case 'review':
       return { ...s, phase: 'review', plan: a.plan }
     case 'cancel':
@@ -69,7 +79,7 @@ export function reducer(s: State, a: Action): State {
       if (!s.snap) return s
       return {
         ...s, phase: 'ready', plan: null, snap: { ...s.snap, record: a.record, theme: a.theme }, doc: a.record.toDoc(), theme: a.theme,
-        status: { tone: 'ok', text: 'Gravado na flash e conferido na releitura.' },
+        status: { tone: 'ok', text: 'Gravado na flash e conferido na releitura.' }, holdAuto: false,
       }
   }
 }

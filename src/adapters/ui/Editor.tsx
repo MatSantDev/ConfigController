@@ -89,7 +89,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
-    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
+    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to) => dispatch({ type: 'copy', to })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} onSave={onSave} />,
     macros: () => macros,
@@ -428,9 +428,9 @@ function Gyro({ slot, edit, dirtyGyro, onSave }: Ctx & { dirtyGyro: boolean; onS
   )
 }
 
-type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
+type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; onCopy: (to: 0 | 1 | 2) => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
 
-function Profile({ slot, edit, state, backup, onDefaults, autoSave, onAutoSave }: ProfileProps) {
+function Profile({ slot, edit, state, backup, onDefaults, onCopy, autoSave, onAutoSave }: ProfileProps) {
   const snap = state.snap as Snapshot
   const read = snap.record.toDoc()
   const pid = snap.info.devicePid
@@ -445,6 +445,17 @@ function Profile({ slot, edit, state, backup, onDefaults, autoSave, onAutoSave }
             <button type="button" onClick={onDefaults}>Voltar ao padrão</button>
             <button type="button" onClick={() => edit((s) => void (s.flag = 'off'))}>Apagar perfil</button>
           </div>
+        </div>
+      )}
+      {slot.flag === 'enabled' && (
+        <div className="card">
+          <h3>Copiar este perfil</h3>
+          <div className="row">
+            {([0, 1, 2] as const).filter((i) => i !== state.profile).map((i) => (
+              <button key={i} type="button" onClick={() => onCopy(i)}>{`Copiar para o ${profileLabel(i)}`}</button>
+            ))}
+          </div>
+          <p className="hint">Substitui os ajustes do destino, que mantém o nome e as macros dele. O tema de LED já vale para os três. Nada é gravado antes da revisão.</p>
         </div>
       )}
       {backup}
