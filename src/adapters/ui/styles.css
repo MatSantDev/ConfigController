@@ -279,6 +279,11 @@ main:has(> .hero) { display: grid; align-content: center; }
 .stage .pad { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .pad { overflow: visible; }
+.stage .pad [data-go] { cursor: pointer; }
+.stage .pad g[data-go]:hover .part, .stage .pad .part[data-go]:hover, .stage .pad .arm[data-go]:hover { stroke: var(--accent); }
+.stage .pad .arm[data-go]:hover { fill: var(--accent-soft); }
+.stage .pad > g > text { pointer-events: none; }
+[data-jumped] { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r); }
 .pad .body { fill: var(--bg); stroke: var(--pad-line); stroke-width: 2.6; stroke-linejoin: round; }
 .pad .part { fill: var(--bg); stroke: var(--pad-line); stroke-width: 2; stroke-linejoin: round; }
 .pad .part.thin { fill: none; stroke-width: 1.2; }

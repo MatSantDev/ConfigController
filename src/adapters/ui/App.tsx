@@ -136,7 +136,17 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
-    if (jump) document.getElementById(jump.field)?.focus()
+    const field = jump && document.getElementById(jump.field)
+    if (!field) return
+    field.focus()
+    // destaca a linha do ajuste por um instante: o foco sozinho quase não aparece depois de um clique
+    const row = field.closest('.remap, .slider') ?? field
+    row.setAttribute('data-jumped', '')
+    const timer = setTimeout(() => row.removeAttribute('data-jumped'), 1500)
+    return () => {
+      clearTimeout(timer)
+      row.removeAttribute('data-jumped')
+    }
   }, [jump])
 
   async function run(text: string, job: () => Promise<void>) {
@@ -299,7 +309,7 @@ export function App({ wiring }: { wiring: Wiring }) {
     else setView('save')
   }
 
-  function onJump(c: Callout) {
+  function onJump(c: Pick<Callout, 'panel' | 'field'>) {
     setPanel(c.panel)
     setJump({ field: c.field })
   }

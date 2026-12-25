@@ -124,3 +124,12 @@ export const CALLOUTS: Callout[] = [
   { label: 'Analógico direito', side: 'r', y: 177, to: [313, 177], panel: 'sticks', field: 'sticks-right_start' },
   { label: 'Traseiros PL / PR', side: 'r', y: 308, to: [264, 308], panel: 'buttons', field: 'map-P1' },
 ]
+
+// ajuste que cada parte desenhada abre ao ser clicada; o anel de LED não tem campo, só abre a categoria
+export const DRAWN: Record<string, { panel: PanelKey; field: string }> = Object.fromEntries([
+  ...['A', 'B', 'X', 'Y', 'LB', 'RB', 'Up', 'Down', 'Left', 'Right', 'Select', 'Start', 'Star', 'Home', 'P1', 'P2', 'P3', 'P4']
+    .map((b) => [`map-${b}`, { panel: 'buttons', field: `map-${b}` }] as const),
+  ...(['sticks', 'triggers'] as const).flatMap((panel) => ['left', 'right']
+    .map((side) => [`${panel}-${side}_start`, { panel, field: `${panel}-${side}_start` }] as const)),
+  ['leds', { panel: 'leds', field: '' }] as const,
+])

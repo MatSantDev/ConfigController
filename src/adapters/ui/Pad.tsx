@@ -8,7 +8,7 @@ import type { Slot } from '../../domain/types'
 import type { LiveInput, LivePart } from '../../domain/live-input'
 import type { InputDrain } from '../../application/ports'
 import {
-  CALLOUTS, CENTER_NAMES, DECOR,DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, HEART_PATH, OX, PADDLES, ROUND, SHOULDERS,
+  CALLOUTS, CENTER_NAMES, DRAWN, DECOR,DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, HEART_PATH, OX, PADDLES, ROUND, SHOULDERS,
   SHOULDER_TEXT, STICKS, TRIGGERS, TRIGGER_BOTTOM, TRIGGER_SPAN, W, arc, closedPath, openPath, BODY,
 } from './pad-geometry'
 import type { Callout } from './pad-geometry'
@@ -33,6 +33,9 @@ export interface Leds {
 
 const PADDLE_PARTS: Record<string, Part> = { PL: 'P2', PR: 'P1' }
 const EXTRA_SHOULDERS = ['P3', 'P4'] as const
+// botão do registro por trás de cada parte que tem outro nome no desenho
+const MAPPED: Partial<Record<Part, string>> = { LB: 'LB', RB: 'RB', P1: 'P1', P2: 'P2', P3: 'P3', P4: 'P4' }
+const mapOf = (p: Part) => `map-${MAPPED[p] ?? p}`
 
 // 12 arcos em volta de cada analógico; só este pedaço anima
 function LedRings({ theme, slot }: Leds) {
@@ -46,7 +49,7 @@ function LedRings({ theme, slot }: Leds) {
   return (
     <g className="leds">
       {STICKS.flatMap(([x, y], stick) => Array.from({ length: 12 }, (_, i) => (
-        <path key={`${stick}-${i}`} d={arc(x, y, 42, ledArcStart(i), 22)} style={{ stroke: frame[stick * 12 + i] ?? 'transparent' }} />
+        <path key={`${stick}-${i}`} data-go="leds" d={arc(x, y, 42, ledArcStart(i), 22)} style={{ stroke: frame[stick * 12 + i] ?? 'transparent' }} />
       )))}
     </g>
   )
@@ -59,8 +62,9 @@ interface Live {
 
 function Drawing({ input, leds }: Live) {
   const on = (p: Part) => (input.pressed as readonly Part[]).includes(p)
-  const key = (p: Part, lit: boolean, cls = '') => ({
+  const key = (p: Part, lit: boolean, cls = '', go = mapOf(p)) => ({
     'data-part': p,
+    'data-go': go,
     className: `${cls} key${lit ? ' lit' : ''}`.trim(),
   })
   return (
@@ -71,7 +75,7 @@ function Drawing({ input, leds }: Live) {
         // id fixo: só tem um desenho na tela por vez
         const clip = `pad-fill-${part}`
         return (
-          <g key={part} {...key(part, v > 0, 'trigger')}>
+          <g key={part} {...key(part, v > 0, 'trigger', `triggers-${i ? 'right' : 'left'}_start`)}>
             <path className="part" d={closedPath(p)} />
             <clipPath id={clip}><rect x={0} y={TRIGGER_BOTTOM - TRIGGER_SPAN * v} width={W} height={TRIGGER_SPAN * v} /></clipPath>
             <path className="fill" d={closedPath(p)} clipPath={`url(#${clip})`} />
@@ -85,7 +89,7 @@ function Drawing({ input, leds }: Live) {
         const part = STICK_PARTS[i] as Part
         const [dx, dy] = i ? input.right : input.left
         return (
-          <g key={x} {...key(part, on(part) || dx !== 0 || dy !== 0, 'stick')}>
+          <g key={x} {...key(part, on(part) || dx !== 0 || dy !== 0, 'stick', `sticks-${i ? 'right' : 'left'}_start`)}>
             <circle className="ring" cx={x} cy={y} r={37} />
             <g className="thumb" style={{ transform: `translate(${dx * THROW}px, ${dy * THROW}px)` }}>
               <circle className="part" cx={x} cy={y} r={32} />
@@ -102,7 +106,7 @@ function Drawing({ input, leds }: Live) {
         return <path key={i} {...key(part, on(part), 'part')} d={closedPath(p)} />
       })}
       {ROUND.map(([x, y, r, t, part]) => (
-        <g key={`${x},${y}`} {...(part && key(part, on(part)))}>
+        <g key={`${x},${y}`} {...(part ? key(part, on(part)) : { 'data-go': 'map-Star' })}>
           <circle className="part" cx={x} cy={y} r={r} />
           {t && <text x={x} y={y} className={r > 12 ? 'face' : 'mini'}>{t}</text>}
           {part === 'Home' && <path className="ink" d={HEART_PATH} />}
@@ -128,7 +132,9 @@ function Drawing({ input, leds }: Live) {
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
 
-export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (c: Callout) => void }) {
+type Jump = Pick<Callout, 'panel' | 'field'>
+
+export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (c: Jump) => void }) {
   const live = { input, leds }
   const cls = 'pad'
   if (!onJump) {
@@ -141,7 +147,11 @@ export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (
   return (
     <div className="stage-clip" translate="no">
       <div className="stage">
-        <svg className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true">
+        {/* atalho de mouse: pelo teclado valem as legendas e as categorias */}
+        <svg className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true" onClick={(e) => {
+          const go = (e.target as Element).closest('[data-go]')?.getAttribute('data-go')
+          if (go) onJump(DRAWN[go]!)
+        }}>
           <Drawing {...live} />
           <g className="center-names" transform={`translate(${OX} 0)`}>
             {CENTER_NAMES.map(([x, y, anchor, t]) => <text key={t} x={x} y={y} style={{ textAnchor: anchor }}>{t}</text>)}
@@ -169,7 +179,7 @@ export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (
 }
 
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, leds, onJump }: { source: Pick<InputDrain, 'onInput'>; leds?: Leds; onJump?: (c: Callout) => void }) {
+export function LivePad({ source, leds, onJump }: { source: Pick<InputDrain, 'onInput'>; leds?: Leds; onJump?: (c: Jump) => void }) {
   const [input, setInput] = useState(IDLE)
 
   useEffect(() => {

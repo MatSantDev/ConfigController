@@ -6,7 +6,7 @@ só entra na `main` depois de testada no controle real.
 
 | Ordem | Ideia | Tamanho |
 |---|---|---|
-| 1 | Publicar a release com o `.exe` | P |
+| 1 | Publicar a release com o `.exe` (feita: v0.5.0) | P |
 | 2 | Clicar no desenho para editar | P |
 | 3 | Copiar um perfil para outro | P |
 | 4 | Biblioteca de perfis | M |

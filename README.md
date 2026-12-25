@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.5.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.6.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -37,6 +37,7 @@ Downloads, sem perguntar.
 - Luzes: tema, cores, cada um dos 24 LEDs, em
   um círculo por analógico, e prévia animada no desenho
 - Macros: gravar pelo controle, capturar, reordenar e duplicar passos
+- Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
 - Salvamento automático opcional
