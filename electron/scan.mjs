@@ -2,11 +2,11 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { readFile, readdir, stat } from 'node:fs/promises'
-import { basename, join, normalize } from 'node:path'
+import { basename, join, normalize, dirname } from 'node:path'
 
 const DEPTH = 3
 // .exe que acompanham jogos e não são o jogo
-const NOT_GAME = /unins|uninstall|setup|install|redist|crash|report|dxwebsetup|dotnet|easyanticheat|battleye|cefprocess|cefsharp|helper|prereq|updater/i
+const NOT_GAME = /unins|uninstall|setup|install|redist|bootstrapper|crash|report|dxwebsetup|dotnet|easyanticheat|battleye|cefprocess|cefsharp|helper|prereq|updater/i
 const NOT_A_GAME_TITLE = /redistributable|steamworks|proton|steam linux|soundtrack|dedicated server|steamvr/i
 
 const plain = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -64,12 +64,15 @@ export async function steamGames(root) {
   return out
 }
 
-export async function epicGames(manifests) {
+const json = async (path) => JSON.parse(await readFile(path, 'utf8'))
+
+// launcher antigo: um arquivo .item por jogo
+async function epicManifests(manifests) {
   const out = []
   for (const e of await entries(manifests)) {
     if (!e.name.endsWith('.item')) continue
     try {
-      const data = JSON.parse(await readFile(join(manifests, e.name), 'utf8'))
+      const data = await json(join(manifests, e.name))
       const path = join(data.InstallLocation, data.LaunchExecutable)
       if (data.DisplayName && /\.exe$/i.test(path) && existsSync(path)) out.push(game(data.DisplayName, 'Epic', path))
     } catch {
@@ -77,6 +80,38 @@ export async function epicGames(manifests) {
     }
   }
   return out
+}
+
+// launcher novo: installations.jsonl só cresce, a última linha de cada instalação vale
+async function epicInstallations(data) {
+  const text = await readFile(join(data, 'installations.jsonl'), 'utf8').catch(() => '')
+  const latest = new Map()
+  for (const line of text.split('\n')) {
+    try {
+      const entry = JSON.parse(line)
+      if (entry.installationId && entry.dir) latest.set(entry.installationId, entry)
+    } catch {
+      // linha vazia ou cortada
+    }
+  }
+  // o nome do jogo só está no catálogo que o launcher guarda
+  const catalog = (await json(join(data, 'cache', 'prod', 'catalog-cache.json')).catch(() => null))?.items ?? {}
+  const out = []
+  for (const { dir, itemId, launchExecutable } of latest.values()) {
+    const title = catalog[itemId]?.item?.title ?? basename(dir)
+    // o .exe indicado costuma ser só o que abre o jogo, e o de verdade pode estar mais fundo, ao lado dele
+    const files = [...await exesIn(dir)]
+    if (launchExecutable) files.push(...await exesIn(dirname(join(dir, launchExecutable)), 1))
+    const exes = rankExes([...new Map(files.map((f) => [f.path.toLowerCase(), f])).values()], title)
+    if (exes.length) out.push(game(title, 'Epic', exes[0], exes.slice(0, 8)))
+  }
+  return out
+}
+
+export async function epicGames(manifests, data) {
+  const found = [...data ? await epicInstallations(data) : [], ...await epicManifests(manifests)]
+  const seen = new Set()
+  return found.filter((g) => !g.exes.some((p) => seen.has(p.toLowerCase())) && g.exes.every((p) => seen.add(p.toLowerCase())))
 }
 
 // saída de "reg query ...\GOG.com\Games /s"
@@ -109,7 +144,10 @@ export async function storeGames(env = process.env) {
   const steam = (await reg('HKCU\\Software\\Valve\\Steam /v SteamPath')).match(/SteamPath\s+REG_SZ\s+(.+?)\s*$/m)?.[1]
   const all = [
     ...(steam ? await steamGames(normalize(steam)) : []),
-    ...await epicGames(join(env.ProgramData ?? 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests')),
+    ...await epicGames(
+      join(env.ProgramData ?? 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests'),
+      env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'com.epicgames.eglv2'),
+    ),
     ...gogGames(await reg('HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games /s')),
   ]
   return all.sort((a, b) => a.title.localeCompare(b.title))

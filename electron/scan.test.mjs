@@ -65,3 +65,37 @@ it('a mesma biblioteca escrita com outras maiúsculas não repete o jogo, e o St
   file('steam/steamapps/common/SteamVR/vrserver.exe')
   expect((await steamGames(join(dir, 'steam'))).map((g) => g.title)).toEqual(['Celeste'])
 })
+
+it('lê o launcher novo da Epic: vale a última linha de cada jogo, com o nome do catálogo', async () => {
+  const bread = file('BreadandFredy2rZ4/Bread&Fred.exe')
+  file('BreadandFredy2rZ4/EOSBootstrapper.exe', 'maior que o jogo')
+  const rocket = file('rocketleague/Binaries/Win64/RocketLeague.exe')
+  const rocketStarter = file('rocketleague/Binaries/Win64/Launcher.exe', 'xx')
+  const fortnite = file('Fortnite/FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping.exe')
+  const line = (installationId, folder, itemId, launchExecutable) =>
+    JSON.stringify({ installationId, dir: join(dir, folder), itemId, launchExecutable })
+  file('novo/installations.jsonl', [
+    '{"version":1,"entries":4}',
+    line('1', 'BreadandFredy2rZ4', 'pao', 'Bread&Fred.exe'),
+    line('2', 'antiga', 'rl', 'Binaries/Win64/Launcher.exe'),
+    line('2', 'rocketleague', 'rl', 'Binaries/Win64/Launcher.exe'),
+    line('3', 'Fortnite', 'fn', 'FortniteGame/Binaries/Win64/FortniteBootstrapper.exe'),
+    line('4', 'apagado', 'x', 'x.exe'),
+    'linha cortada{',
+  ].join('\n'))
+  const item = (title) => ({ item: { title } })
+  file('novo/cache/prod/catalog-cache.json', JSON.stringify({ items: { pao: item('Bread and Fred'), rl: item('Rocket League') } }))
+  const found = await epicGames(join(dir, 'manifests'), join(dir, 'novo'))
+  expect(found.map((g) => [g.title, g.path, g.exes])).toEqual([
+    ['Bread and Fred', bread, [bread]],
+    ['Rocket League', rocket, [rocket, rocketStarter]],
+    ['Fortnite', fortnite, [fortnite]],
+  ])
+})
+
+it('jogo anotado pelos dois launchers da Epic aparece uma vez', async () => {
+  file('hades/Hades.exe')
+  file('manifests/a.item', JSON.stringify({ DisplayName: 'Hades', InstallLocation: join(dir, 'hades'), LaunchExecutable: 'Hades.exe' }))
+  file('novo/installations.jsonl', JSON.stringify({ installationId: '1', dir: join(dir, 'hades'), launchExecutable: 'Hades.exe' }))
+  expect(await epicGames(join(dir, 'manifests'), join(dir, 'novo'))).toHaveLength(1)
+})
