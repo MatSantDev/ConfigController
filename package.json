@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24.15"
   },
-  "version": "0.11.0",
+  "version": "0.14.0",
   "description": "Configurador do controle 8BitDo Ultimate 2",
   "author": "ConfigController",
   "main": "electron/main.mjs",
@@ -15,7 +15,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "app": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win --publish never"
+    "dist": "npm run build && electron-builder --win nsis -c.compression=store --publish never && electron-builder --win portable --prepackaged release/win-unpacked --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

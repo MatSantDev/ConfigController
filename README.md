@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.11.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.14.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -22,6 +22,7 @@ e a hora do build.
 | Gravar botões, sticks, gatilhos, vibração, luzes, giroscópio | testado só com o controle simulado |
 | Macros e backup/restauração | testado só com o controle simulado |
 | Combos, luzes LED por LED, salvar automaticamente, perfil ativo | testado só com o controle simulado |
+| Botão movendo um analógico | o código direto **não funcionou no controle real**; por macro **funcionou** (feita à mão no D-pad para cima). A criação automática foi testada só com o controle simulado |
 | Teste de vibração, aviso de turbo | **nunca testado em controle real** |
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 
@@ -36,7 +37,10 @@ Downloads, sem perguntar.
 - Analógicos, gatilhos, vibração, giroscópio
 - Luzes: tema, cores, cada um dos 24 LEDs, em
   um círculo por analógico, e prévia animada no desenho
-- Macros: gravar pelo controle, capturar, reordenar e duplicar passos
+- Botão como direção de analógico: ao escolher, o app grava uma macro pronta (usa 1 das 4 do perfil)
+- Biblioteca de macros no PC: salvar com nome, usar em qualquer perfil, exportar e importar
+- Macros (4 por perfil, limite do controle): tocar N vezes ou liga/desliga;
+  gravar jogando, capturar, reordenar e duplicar passos. Cada passo é uma linha que abre ao clicar
 - Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle, e cópia dos ajustes de um para outro
 - Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar
@@ -60,7 +64,8 @@ Downloads, sem perguntar.
 Não faz: atualizar firmware, parear receptor, outros modelos de controle, macros
 fora do modo XInput e interface em inglês. Também não liga nem desliga o turbo
 (é uma função do próprio controle) e não tem zona morta separada para horizontal
-e vertical (o controle guarda um início e um fim por analógico).
+e vertical (o controle guarda um início e um fim por analógico). O controle só
+sabe trocar o D-pad com o analógico esquerdo; usar os dois juntos depende de macros.
 
 ## Instalar ou usar sem instalar
 

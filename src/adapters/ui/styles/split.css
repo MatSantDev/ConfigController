@@ -43,4 +43,5 @@
 .library { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .library li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .library li > span { flex: 1 1 8ch; font-weight: 600; overflow-wrap: anywhere; }
+.library small.inline { flex-basis: auto; }
 .library small { flex-basis: 100%; opacity: 0.8; }

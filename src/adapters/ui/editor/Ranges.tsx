@@ -47,6 +47,7 @@ export function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
         <h3>Os dois</h3>
         <Features {...ctx} list={both} />
         <UnknownFeatures {...ctx} />
+        {sec === 'sticks' && <p className="hint">"Trocar LS com d-pad" inverte os dois: o d-pad vira o analógico esquerdo e o analógico vira o d-pad. Para o d-pad continuar d-pad e também mover o LS, crie macros com o direcional e o analógico no mesmo passo.</p>}
         <p className="hint">"Agora" mostra o que o controle está enviando, com a configuração já gravada nele. Aperte um botão se nada se mexer.</p>
       </div>
     </div>

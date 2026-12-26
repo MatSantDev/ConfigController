@@ -1,6 +1,7 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
 import type { Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
+import type { MacroDraft } from '../../domain/macros'
 import { defaultSlot } from '../../domain/record'
 import { resetSection, type Section } from '../../domain/reset'
 import { turboSources } from '../../domain/turbo'
@@ -41,9 +42,11 @@ interface Props {
   // perfil que o controle está usando agora
   activeSlot: number
   onSave: () => void
+  unsaved: boolean
+  onSaveMacro: (draft: MacroDraft) => void
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave, unsaved, onSaveMacro }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -69,7 +72,8 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     return { id, output, candidates, button }
   })
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} turbos={turbos} onTurboPick={onTurboPick} marked={activeSlot > 2 || activeSlot === n} onMacros={() => onPanel('macros')} />,
+    buttons: () => <Buttons key={`${n}${JSON.stringify(recorded.slots[n].macros)}`} {...ctx} profile={n} unsaved={unsaved} onSaveMacro={onSaveMacro}
+      turbos={turbos} onTurboPick={onTurboPick} marked={activeSlot > 2 || activeSlot === n} onMacros={() => onPanel('macros')} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,

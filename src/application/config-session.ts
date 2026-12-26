@@ -11,7 +11,7 @@ import type { InputDrain, ReportChannel } from './ports'
 import type { LiveInput } from '../domain/live-input'
 import { fromHex, toHex } from './backup'
 import type { Backup, BackupMacro } from './backup'
-import { LOOP, STEP_SIZE, XINPUT_MODE, decodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
+import { STEP_SIZE, XINPUT_MODE, cyclesOf, decodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
 import type { MacroDraft, Step } from '../domain/macros'
 
 export class VerifyError extends Error {
@@ -218,7 +218,7 @@ export class ConfigSession {
       for (const [index, m] of section.records.entries()) {
         if (!isPresent(m)) continue
         macros.push({
-          slot, index, name: m.name, trigger: triggerName(m), cycles: m.cycles_num === LOOP ? 'loop' : m.cycles_num,
+          slot, index, name: m.name, trigger: triggerName(m), cycles: cyclesOf(m.cycles_num),
           intervalMs: m.interval_ms, steps: await this.readMacro(doc, slot, index),
         })
       }

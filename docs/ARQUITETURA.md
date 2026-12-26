@@ -17,6 +17,15 @@ A versão mostrada na tela vem do `package.json`; o `vite.config.ts` grava ela e
 hora do build no app. A cada entrega, rodar `npm run dist` para atualizar o
 `.exe`.
 
+O `dist` gera primeiro o instalador, com `compression=store` (mais rápido e do mesmo
+tamanho), e depois o portátil a partir da mesma pasta, com a compressão normal: com
+`store` ele passaria de 111 para 379 MB. O instalador vem antes porque é ele que cria
+o `app-update.yml` usado pela atualização automática.
+
+A aba de macros se ajusta à largura do próprio quadro (container query em
+`styles/macros.css`), então vale para o layout lado a lado, o clássico e a janela
+pequena. `MacroSteps.tsx` mostra um passo aberto por vez.
+
 `index.html` (raiz) é o molde do Vite; `dist/index.html` é o app gerado.
 
 Os testes ficam ao lado de cada arquivo (`*.test.ts`).
@@ -65,6 +74,18 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 
 ## Limitações
 
+- Direções de analógico em botões (`0x080000xx`): os códigos vêm da tabela do app
+  oficial, mas com D-pad para cima → analógico direito para cima o controle real não
+  mandou nada. Por macro funciona, então `src/domain/stick-macro.ts` grava uma macro de
+  um passo, reconhecida depois pelo nome (`RS cima`), e tira o código do mapeamento.
+- Macros: 4 por perfil, espaço fixo no registro. `cycles_num` 0 e
+  `0xffffffff` fazem o mesmo: repetir até apertar de novo (conferido no controle). Não se
+  conhece um modo "enquanto segurar".
+- "Enquanto segurar", testado no controle real (firmware 1.06, 25/12/2026): os códigos de
+  direção do HitBox e os `0x080000xx` não mandam nada, nem em L4, R4, PL e PR; `special_flag`
+  0, 1, 2, 3, 4, 6, 8, 16, 128 e 255 continuam tocando depois de soltar. Só `swap_LS_dpad`
+  segura: o D-pad move o LS. Botão mapeado para uma direção sai como D-pad mesmo com a troca.
+- D-pad e LS juntos: só se conhece o bit que troca um pelo outro (`0x100`).
 - Configuração por Bluetooth: ninguém demonstrou que funciona.
 - Receptor 2.4G em modo DInput não tem canal de configuração.
 - Uma atualização de firmware da 8BitDo pode quebrar o protocolo.

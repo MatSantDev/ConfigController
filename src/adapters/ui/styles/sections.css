@@ -1,4 +1,4 @@
-/* ---------- acréscimos: seções, teste ao vivo, vibração, giroscópio, macros e manual ---------- */
+/* ---------- acréscimos: seções, teste ao vivo, vibração, giroscópio e manual ---------- */
 
 .views { display: flex; gap: var(--s1); margin-left: var(--s4); }
 .views button { background: transparent; border-color: transparent; color: var(--muted); min-height: 36px; }
@@ -15,11 +15,6 @@
 .chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .chips button { min-height: 30px; padding: 0 var(--s3); font-size: 0.85rem; }
 .chips button[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
-.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: var(--s4); }
-.steps li > * + * { margin-top: var(--s2); }
-.step-row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
-.step-row label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); }
-.step-row input { width: 110px; }
 .confirm { display: flex; flex-direction: column; gap: var(--s2); }
 .report { margin-top: var(--s5); }
 .report pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
@@ -52,3 +47,6 @@
 
 .turbo button.link { display: block; margin-top: var(--s2); }
 .turbo .row { margin-top: var(--s2); }
+
+.stick-macro { display: flex; flex-direction: column; gap: var(--s2); }
+.stick-macro .hint { margin: 0; }

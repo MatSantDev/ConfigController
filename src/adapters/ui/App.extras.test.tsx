@@ -43,7 +43,7 @@ it('grava uma macro', async () => {
   await click(user, 'Macros')
   await click(user, 'Adicionar passo')
   await click(user, 'A')
-  await click(user, 'Gravar macro')
+  await click(user, 'Gravar no controle')
   expect(await screen.findByText('Macro gravada e conferida.')).toBeInTheDocument()
   expect(t.macros.get(3 << 8)?.[0]).toBe(50)
 })

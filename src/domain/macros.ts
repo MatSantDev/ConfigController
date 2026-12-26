@@ -11,6 +11,10 @@ export const MAX_STEPS = 200
 export const XINPUT_MODE = 3
 export const LOOP = 0xffffffff
 
+export type Cycles = number | 'loop'
+// 0 também repete até apertar de novo (conferido no controle real)
+export const cyclesOf = (n: number): Cycles => (n === LOOP || n === 0 ? 'loop' : n)
+
 export interface Step {
   ms: number
   buttons: string[]
@@ -24,9 +28,11 @@ export interface MacroDraft {
   index: number
   name: string
   trigger: string
-  cycles: number | 'loop'
+  cycles: Cycles
   intervalMs: number
   steps: Step[]
+  // função que um botão passa a ter junto com a gravação da macro
+  mapping?: Record<string, string>
 }
 
 const CODES = new Map(Object.entries(KEYCODES).map(([code, name]) => [name, Number(code)]))
@@ -103,6 +109,7 @@ export function planMacro(doc: ConfigDoc, draft: MacroDraft): { next: ConfigDoc;
   } else {
     Object.assign(record, { name: '', key_map: '0x00000000', max_steps: 0, offset: 0, cycles_num: 0, interval_ms: 0 })
   }
+  Object.assign(next.slots[slot].mapping, draft.mapping)
   record.gamepad_mode = doc.gamepad_mode
   record.special_flag = 0
   macros.flag = 'enabled'

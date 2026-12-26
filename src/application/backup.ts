@@ -1,12 +1,12 @@
 import { CFG_SIZE } from '../domain/packet'
-import type { Step } from '../domain/macros'
+import type { Cycles, Step } from '../domain/macros'
 
 export interface BackupMacro {
   slot: 0 | 1 | 2
   index: number
   name: string
   trigger: string
-  cycles: number | 'loop'
+  cycles: Cycles
   intervalMs: number
   steps: Step[]
 }
@@ -32,7 +32,9 @@ export function parseBackup(text: string): Backup {
   if (data?.formato !== 'ultimate2-backup-1' || typeof data.registro !== 'string' || !new RegExp(`^[0-9a-f]{${CFG_SIZE * 2}}$`).test(data.registro) || !(data.macros === null || Array.isArray(data.macros))) {
     throw new Error('Este arquivo não é um backup deste app.')
   }
-  return { ...data, tema: typeof data.tema === 'number' ? data.tema : null } as Backup
+  // a versão 0.12.0 escrevia "hold", que o controle toca como liga/desliga
+  const macros = data.macros?.map((m) => ((m.cycles as unknown) === 'hold' ? { ...m, cycles: 'loop' as const } : m)) ?? null
+  return { ...data, macros, tema: typeof data.tema === 'number' ? data.tema : null } as Backup
 }
 
 // registro cru, o formato do `u2ctl backup`

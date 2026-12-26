@@ -33,7 +33,7 @@ it('macro com valor inválido avisa e mantém os passos na tela', async () => {
   await click(user, 'Adicionar passo')
   await user.clear(screen.getByLabelText('Repetições'))
   t.log.length = 0
-  await click(user, 'Gravar macro')
+  await click(user, 'Gravar no controle')
   expect(await screen.findByRole('alert')).toHaveTextContent('repetições')
   expect(screen.getByText('Passos (1 de 200)')).toBeInTheDocument()
 })

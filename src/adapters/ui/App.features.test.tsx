@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfigSession } from '../../application/config-session'
 import { CMD_WRITE } from '../../domain/packet'
@@ -81,5 +81,11 @@ it('duplica e reordena passos de macro', async () => {
   await click(user, 'Adicionar passo')
   await click(user, 'Duplicar')
   expect(screen.getByText('Passos (2 de 200)')).toBeInTheDocument()
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Subir' })[1]).toBeEnabled())
+  // a cópia fica aberta e o original volta a ser uma linha
+  expect(screen.getAllByRole('button', { name: /^Passo \d/ }).map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'true'])
+  await click(user, 'B')
+  await click(user, 'Subir')
+  expect(screen.getAllByRole('button', { name: /^Passo \d/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Passo 1: B, 50 ms', 'Passo 2: pausa, 50 ms'])
+  await click(user, 'Remover')
+  expect(screen.getByRole('button', { name: 'Passo 1: pausa, 50 ms' })).toHaveAttribute('aria-expanded', 'false')
 })

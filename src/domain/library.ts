@@ -53,7 +53,7 @@ export function parseLibrary(text: string): SavedProfile[] {
 }
 
 // mesmo nome substitui no lugar
-export function upsert(list: readonly SavedProfile[], incoming: readonly SavedProfile[]): SavedProfile[] {
+export function upsert<T extends { name: string }>(list: readonly T[], incoming: readonly T[]): T[] {
   const byName = new Map(list.map((p) => [p.name, p]))
   for (const p of incoming) byName.set(p.name, p)
   return [...byName.values()]

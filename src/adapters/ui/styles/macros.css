@@ -1,0 +1,74 @@
+/* ---------- aba de macros ----------
+   As medidas seguem a largura do quadro, não a da janela: o mesmo desenho serve ao layout
+   lado a lado (coluna estreita), ao clássico (largura cheia) e à janela pequena. */
+
+.macros { container-type: inline-size; display: grid; gap: var(--s4); }
+button.small, .file-button { min-height: 34px; padding: 0 var(--s3); font-size: 0.9rem; }
+
+.macro-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.macro-slots legend { padding: 0; margin-bottom: var(--s2); font-size: 0.87rem; color: var(--muted); }
+.macro-slots label { position: relative; min-width: 0; }
+.macro-slots input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.macro-slot { display: block; height: 100%; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+.macro-slot b, .macro-slot small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.macro-slot b { font-weight: 600; }
+.macro-slot small { color: var(--muted); }
+.macro-slots label[data-empty] .macro-slot { border-style: dashed; }
+.macro-slots label[data-empty] b { font-weight: 500; color: var(--muted); }
+.macro-slots label:hover .macro-slot { border-color: var(--line-strong); }
+.macro-slots input:checked + .macro-slot { border-color: var(--callout-line); background: var(--accent-soft); }
+.macro-slots input:checked + .macro-slot b { color: var(--accent-text); }
+.macro-slots input:focus-visible + .macro-slot { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+.macro-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--s3); align-items: end; }
+.macro-fields label { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.macro-fields input, .macro-fields select { width: 100%; min-width: 0; font-size: 1rem; }
+
+.steps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.steps-head button[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+/* gravação longa rola aqui dentro, e os botões de gravar continuam por perto */
+.steps { list-style: none; margin: 0; padding: 0; max-height: max(320px, 55vh); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r); }
+.steps li + li { border-top: 1px solid var(--line); }
+.steps li[data-open] { background: var(--surface-2); }
+.step-head { display: flex; align-items: center; }
+.step-line { flex: 1; min-width: 0; min-height: 42px; padding: var(--s1) var(--s3); justify-content: flex-start; background: transparent; border: 0; border-radius: 0; text-align: left; }
+.step-line:active:not(:disabled) { transform: none; }
+.step-line:focus-visible { outline-offset: -2px; }
+.step-line .icon { color: var(--muted); transition: transform var(--fast) var(--ease); }
+.step-line[aria-expanded='true'] .icon { transform: rotate(180deg); }
+.step-number { min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-keys { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--s1); }
+.step-keys kbd { padding: 1px 8px; border-radius: 6px; font: inherit; font-size: 0.85rem; white-space: nowrap; color: var(--accent-text); background: var(--accent-soft); }
+.step-pause, .step-ms { color: var(--muted); }
+.step-ms { font-size: 0.87rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.step-actions { display: flex; padding-right: var(--s2); }
+.step-actions button { min-height: 34px; width: 34px; padding: 0; background: transparent; border-color: transparent; }
+.step-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); padding: var(--s1) var(--s3) var(--s3); }
+.step-body .macro-fields { width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); }
+.step-body .chips button { min-width: 38px; background: var(--surface); }
+.step-body .chips button[aria-pressed='true'] { background: var(--accent); }
+.step-body > button { min-height: 34px; font-size: 0.9rem; background: var(--surface); }
+.add-step { align-self: flex-start; }
+
+.macro-actions { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.macro-delete { margin-left: auto; color: var(--error); background: transparent; border-color: transparent; }
+.macros .hint { margin: 0; }
+
+.macro-library:not([open]) { gap: 0; }
+.macro-library summary { display: flex; align-items: center; gap: var(--s3); cursor: pointer; list-style: none; }
+.macro-library summary::-webkit-details-marker { display: none; }
+.macro-library summary .icon { margin-left: auto; color: var(--muted); transition: transform var(--fast) var(--ease); }
+.macro-library[open] summary { margin-bottom: var(--s3); }
+.macro-library[open] summary .icon { transform: rotate(180deg); }
+.macro-library > * + *:not(summary) { margin-top: var(--s2); }
+.file-button { position: relative; display: inline-flex; align-items: center; overflow: hidden; font-weight: 500; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.file-button:hover { background: var(--surface-3); border-color: var(--line-strong); }
+.file-button:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.file-button input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+
+@container (min-width: 640px) {
+  .macro-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 380px) {
+  .macro-actions button { flex: 1 1 100%; margin-left: 0; }
+}

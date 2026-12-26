@@ -29,5 +29,10 @@ export const ICONS = {
   link: <Icon box="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8" /></Icon>,
   flask: <Icon box="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9" /></Icon>,
   alert: <Icon box="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5" /></Icon>,
+  chevron: <Icon box="0 0 24 24"><path d="M6 9l6 6 6-6" /></Icon>,
+  up: <Icon box="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></Icon>,
+  down: <Icon box="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" /></Icon>,
+  copy: <Icon box="0 0 24 24"><rect x={9} y={9} width={11} height={11} rx={2} /><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1" /></Icon>,
+  trash: <Icon box="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></Icon>,
   arrow: <Icon box="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></Icon>,
 }

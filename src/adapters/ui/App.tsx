@@ -185,7 +185,7 @@ export function App({ wiring }: { wiring: Wiring }) {
             )}
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed}
               macros={<Macros session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} />}
-              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow}
+              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow} unsaved={unsaved} onSaveMacro={saveMacro}
               backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
             </fieldset>
           </>
