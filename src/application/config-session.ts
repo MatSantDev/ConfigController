@@ -4,16 +4,17 @@ import { ConfigRecord } from '../domain/config-record'
 import { THEMES } from '../domain/packet'
 import type { ControllerInfo } from '../domain/packet'
 import type { ConfigDoc, Slot } from '../domain/types'
-import { ledTheme } from '../domain/values'
+import { gamepadModeName, ledTheme } from '../domain/values'
 import { ControllerLink, NoAnswerError } from './link'
 import type { LinkOpts } from './link'
 import type { InputDrain, ReportChannel } from './ports'
 import type { LiveInput } from '../domain/live-input'
 import { fromHex, toHex } from './backup'
 import type { Backup, BackupMacro } from './backup'
-import { STEP_SIZE, XINPUT_MODE, cyclesOf, decodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
+import { STEP_SIZE, XINPUT_MODE, cyclesOf, decodeSteps, encodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
 import type { MacroDraft, Step } from '../domain/macros'
-import type { ProfileMacro } from '../domain/library'
+import type { ProfileMacro, SavedProfile } from '../domain/library'
+import { applySlot } from '../domain/copy-profile'
 
 export class VerifyError extends Error {
   name = 'VerifyError'
@@ -50,6 +51,13 @@ export interface Plan {
 
 declare const confirmedBrand: unique symbol
 export type ConfirmedPlan = Plan & { readonly [confirmedBrand]: true }
+
+// o perfil do controle que fica para os jogos
+export const GAME_SLOT = 2
+
+// o que o controle toca, para saber se duas listas de macros são a mesma
+const signature = (macros: readonly ProfileMacro[]) => JSON.stringify([...macros].sort((a, b) => a.index - b.index)
+  .map((m) => [m.index, m.name.slice(0, 16), m.trigger, m.cycles, m.intervalMs, Array.from(encodeSteps(m.steps))]))
 
 const ERASED = '0xffffffff'
 
@@ -218,14 +226,54 @@ export class ConfigSession {
     return next
   }
 
+  // Deixa o Perfil 3 igual ao perfil salvo e ativo. beforeWrite (o backup) só é chamado se houver o que
+  // gravar, e fora da fila: ele mesmo usa o canal.
+  async applyGameProfile(saved: SavedProfile, beforeWrite: (current: Snapshot) => Promise<void>): Promise<{ snap: Snapshot; written: boolean }> {
+    const plan = await this.exclusive(async () => {
+      const snap = await this.readConfigNow()
+      const current = snap.record.toDoc()
+      if (saved.mode !== current.gamepad_mode) {
+        throw new Error(`O perfil "${saved.name}" foi salvo no modo ${gamepadModeName(saved.mode)}: mude o modo do controle para usar.`)
+      }
+      const wanted = applySlot(current, saved.slot, GAME_SLOT, saved.name)
+      wanted.cur_slot = GAME_SLOT
+      const { next, changed } = snap.record.withChanges(wanted)
+      // fora do XInput as macros não são lidas nem gravadas
+      const sets: MacroSet[] = current.gamepad_mode === XINPUT_MODE ? [{ slot: GAME_SLOT, macros: saved.macros ?? [] }] : []
+      this.checkMacros(next.toDoc(), sets)
+      const have = sets.length ? await this.profileMacros(current, GAME_SLOT, (i) => this.readMacroNow(current, GAME_SLOT, i)) : []
+      const macros = sets.length && signature(have) !== signature(sets[0]!.macros) ? sets : []
+      return { snap, next, changed: changed.length > 0, macros }
+    })
+    if (!plan.changed && !plan.macros.length) return { snap: plan.snap, written: false }
+    await beforeWrite(plan.snap)
+    const record = await this.exclusive(async () => {
+      let record = plan.snap.record
+      if (plan.changed) {
+        plan.next.assertWritableOver(record)
+        // sem keepSlot: aqui a troca do perfil ativo é o que se quer
+        await this.link.writeConfig(plan.next.toBytes())
+        record = ConfigRecord.fromBytes(await this.link.readConfig())
+        if (!record.equals(plan.next)) throw new VerifyError('Conferência falhou: o controle devolveu outra configuração.')
+      }
+      return this.replaceMacros(record, plan.macros)
+    })
+    return { snap: { ...plan.snap, record }, written: true }
+  }
+
   // as macros de um perfil, com os passos; fora do XInput eles não são lidos
-  async readProfileMacros(doc: ConfigDoc, slot: 0 | 1 | 2): Promise<ProfileMacro[]> {
+  readProfileMacros(doc: ConfigDoc, slot: 0 | 1 | 2): Promise<ProfileMacro[]> {
+    return this.profileMacros(doc, slot, (index) => this.readMacro(doc, slot, index))
+  }
+
+  // read separado: dentro da fila não dá para entrar nela de novo
+  private async profileMacros(doc: ConfigDoc, slot: 0 | 1 | 2, read: (index: number) => Promise<Step[]>): Promise<ProfileMacro[]> {
     const { flag, macros: section } = doc.slots[slot]
     if (doc.gamepad_mode !== XINPUT_MODE || flag !== 'enabled' || section.flag !== 'enabled') return []
     const out: ProfileMacro[] = []
     for (const [index, m] of section.records.entries()) {
       if (!isPresent(m)) continue
-      out.push({ index, name: m.name, trigger: triggerName(m), cycles: cyclesOf(m.cycles_num), intervalMs: m.interval_ms, steps: await this.readMacro(doc, slot, index) })
+      out.push({ index, name: m.name, trigger: triggerName(m), cycles: cyclesOf(m.cycles_num), intervalMs: m.interval_ms, steps: await read(index) })
     }
     return out
   }
