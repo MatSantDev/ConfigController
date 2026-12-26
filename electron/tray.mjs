@@ -18,7 +18,9 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
   } catch {}
   let level = null
   let warned = false
+  // uma janela oculta por vez: a leitura da bateria cede o lugar à gravação do perfil de um jogo
   let reader = null
+  let writing = null
   let timer
 
   const tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }))
@@ -58,24 +60,40 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
     reader = null
   }
 
-  async function readHidden() {
-    if (reader) return
+  async function inHidden(search, script, limitMs, keep) {
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } })
-    reader = win
+    keep?.(win)
     prepare(win)
-    const limit = setTimeout(() => win.destroy(), READ_LIMIT_MS)
-    win.once('closed', () => {
-      clearTimeout(limit)
-      if (reader === win) reader = null
-    })
+    const limit = setTimeout(() => win.destroy(), limitMs)
+    // destruída no meio, a chamada na página pode nunca responder: sem isto quem espera ficaria preso
+    const gone = new Promise((resolve) => win.once('closed', () => resolve()))
     try {
-      await win.loadFile(page, { search: 'bateria' })
-      const value = await win.webContents.executeJavaScript('window.readBattery()')
-      if (!win.isDestroyed()) update(value)
+      const run = win.loadFile(page, { search }).then(() => win.webContents.executeJavaScript(script, true))
+      const value = await Promise.race([run, gone])
+      return win.isDestroyed() ? undefined : value
+    } finally {
+      clearTimeout(limit)
+      if (!win.isDestroyed()) win.destroy()
+    }
+  }
+
+  async function readHidden() {
+    if (reader || writing) return
+    let own
+    try {
+      const value = await inHidden('bateria', 'window.readBattery()', READ_LIMIT_MS, (win) => { own = reader = win })
+      if (value !== undefined) update(value)
     } catch {
       // fechada no meio: a próxima leitura tenta de novo
     }
-    if (!win.isDestroyed()) win.destroy()
+    if (reader === own) reader = null
+  }
+
+  function runHidden(search, script, limitMs) {
+    stopReading()
+    const job = inHidden(search, script, limitMs)
+    writing = job.catch(() => {}).finally(() => { writing = null })
+    return job
   }
 
   async function tick() {
@@ -98,6 +116,9 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
     keeps: () => keep,
     render,
     notify,
+    runHidden,
+    // uma gravação oculta em andamento termina antes de a janela abrir
+    idle: () => writing ?? Promise.resolve(),
     windowOpened() {
       stopReading()
       clearTimeout(timer)

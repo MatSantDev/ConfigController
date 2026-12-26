@@ -1,14 +1,17 @@
-import { app, BrowserWindow, Menu, dialog, shell } from 'electron'
-import { existsSync } from 'node:fs'
+import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { freePath } from './free-path.mjs'
+import { createGameWatcher, listProcesses } from './games.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { createTray } from './tray.mjs'
 import { DOWNLOAD_PAGE, createUpdater, isPortable, updateLabel } from './update.mjs'
 
 const page = fileURLToPath(new URL('../dist/index.html', import.meta.url))
 const icon = fileURLToPath(new URL('../build/icon.png', import.meta.url))
+const preload = fileURLToPath(new URL('./preload.cjs', import.meta.url))
+const GAMES_EVERY_MS = 5_000
 
 let main = null
 let tray = null
@@ -48,10 +51,13 @@ function allowController({ webContents: { session } }) {
   session.setDevicePermissionHandler(({ deviceType, device }) => deviceType === 'hid' && device.vendorId === VID)
 }
 
-function openWindow() {
+async function openWindow() {
   if (!main) {
     // o app pode ter ficado horas na bandeja: procura de novo ao ser aberto
     updater?.checkQuietly()
+    // o controle não atende duas janelas ao mesmo tempo
+    await tray.idle()
+    if (main) return
     return createWindow()
   }
   if (main.isMinimized()) main.restore()
@@ -66,6 +72,7 @@ function createWindow() {
     minHeight: 600,
     title: 'Configurador 8BitDo Ultimate 2',
     icon,
+    webPreferences: { preload },
   })
   main = win
   allowController(win)
@@ -109,6 +116,31 @@ function createWindow() {
   win.loadFile(page)
 }
 
+// os nomes vêm da tela; guardados aqui para continuar vigiando com a janela fechada
+function watchGames() {
+  const file = join(app.getPath('userData'), 'jogos.json')
+  let names = []
+  try {
+    names = JSON.parse(readFileSync(file, 'utf8')).filter((name) => typeof name === 'string')
+  } catch {}
+  ipcMain.on('games', (_event, list) => {
+    if (!Array.isArray(list)) return
+    names = list.filter((name) => typeof name === 'string')
+    writeFileSync(file, JSON.stringify(names))
+  })
+  const watcher = createGameWatcher({
+    names: () => names,
+    processes: listProcesses,
+    notify: (title, content) => tray.notify(title, content),
+    // com a janela aberta quem fala com o controle é ela
+    apply: (exe, needsBackup) => {
+      const script = `window.applyGame?.(${JSON.stringify(exe)}, ${needsBackup}) ?? null`
+      return main ? main.webContents.executeJavaScript(script, true) : tray.runHidden('jogo', script, 60_000)
+    },
+  })
+  setInterval(() => void watcher.tick(), GAMES_EVERY_MS)
+}
+
 // tela simples, a placa de vídeo não faz falta: sem ela o app parado usa cerca de metade da memória
 app.disableHardwareAcceleration()
 
@@ -125,6 +157,7 @@ else {
       tray.render()
     }
     createWindow()
+    watchGames()
   })
   // sem isto o Electron encerra ao fechar a última janela; quem decide é o 'closed' da janela
   app.on('window-all-closed', () => {})

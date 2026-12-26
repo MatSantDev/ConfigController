@@ -1,0 +1,67 @@
+import { createGameWatcher, nextGame, parseTasklist } from './games.mjs'
+
+const empty = { seen: [], pending: null }
+const listed = ['Stardew Valley.exe', 'b.exe']
+
+it('lê os nomes do tasklist', () => {
+  expect(parseTasklist('"Stardew Valley.exe","10","Console","1","5 K"\r\n')).toEqual(['Stardew Valley.exe'])
+})
+
+it('jogo que abre fica pendente, sem ligar para maiúsculas', () => {
+  expect(nextGame(empty, ['stardew valley.EXE'], listed).pending).toBe('Stardew Valley.exe')
+})
+
+it('jogo já visto não repete', () => {
+  expect(nextGame({ seen: ['b.exe'], pending: null }, ['b.exe'], listed).pending).toBe(null)
+})
+
+it('jogo fechado antes de gravar sai de pendente', () => {
+  expect(nextGame({ seen: ['b.exe'], pending: 'b.exe' }, [], listed)).toEqual(empty)
+})
+
+it('dois jogos: vale o último que abriu', () => {
+  const first = nextGame(empty, ['b.exe'], listed)
+  expect(nextGame(first, ['Stardew Valley.exe', 'b.exe'], listed).pending).toBe('Stardew Valley.exe')
+})
+
+function watcher(results) {
+  const apply = vi.fn(async () => results.shift())
+  const notify = vi.fn()
+  let running = ['b.exe']
+  const w = createGameWatcher({ names: () => listed, processes: async () => running, apply, notify })
+  return { w, apply, notify, close: () => { running = [] } }
+}
+
+const off = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
+const done = { ok: true, written: true, profile: 'Fazenda', game: 'b.exe' }
+
+it('controle ligado depois do jogo: tenta de novo e avisa uma vez só', async () => {
+  const { w, apply, notify } = watcher([off, off, done])
+  for (let i = 0; i < 4; i++) await w.tick()
+  expect(apply.mock.calls).toEqual([['b.exe', true], ['b.exe', true], ['b.exe', true]])
+  expect(notify.mock.calls).toEqual([['Perfil por jogo', off.message], ['Perfil "Fazenda" no controle', 'b.exe']])
+})
+
+it('depois da primeira gravação não pede outro backup; sem gravar não avisa', async () => {
+  const { w, apply, notify, close } = watcher([done, { ...done, written: false }])
+  await w.tick()
+  close()
+  await w.tick()
+  const again = createGameWatcher({ names: () => listed, processes: async () => ['b.exe'], apply, notify })
+  await again.tick()
+  expect(notify).toHaveBeenCalledTimes(1)
+})
+
+it('lista vazia não consulta os processos', async () => {
+  const processes = vi.fn()
+  await createGameWatcher({ names: () => [], processes, apply: vi.fn(), notify: vi.fn() }).tick()
+  expect(processes).not.toHaveBeenCalled()
+})
+
+it('janela ainda carregando: tenta de novo sem avisar', async () => {
+  const { w, apply, notify } = watcher([null, done])
+  await w.tick()
+  await w.tick()
+  expect(apply).toHaveBeenCalledTimes(2)
+  expect(notify).toHaveBeenCalledTimes(1)
+})
