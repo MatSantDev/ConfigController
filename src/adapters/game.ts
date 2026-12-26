@@ -11,6 +11,7 @@ import { WebHidTransport, isConfigInterface } from './webhid'
 
 export type GameResult =
   | { ok: true; written: boolean; profile: string; game: string; previous: number }
+  | GameFailure
 
 export type GameFailure = { ok: false; reason: 'sem-controle' | 'depois' | 'falha'; message: string }
 
