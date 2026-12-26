@@ -75,22 +75,21 @@ fora do modo XInput e interface em inglês. Também não liga nem desliga o turb
 e vertical (o controle guarda um início e um fim por analógico). O controle só
 sabe trocar o D-pad com o analógico esquerdo; usar os dois juntos depende de macros.
 
-## Instalar ou usar sem instalar
+## Instalar
 
 | Arquivo | Para quê |
 |---|---|
 | `ConfiguradorUltimate2-Instalador.exe` | instala no seu usuário, sem pedir administrador, e **se atualiza sozinho** |
-| `ConfiguradorUltimate2.exe` | portátil: roda direto, sem instalar; avisa quando há versão nova, e o download é seu |
 
-Os dois não têm assinatura digital, então o Windows avisa antes de abrir. A
-versão instalada procura atualização ao abrir e a cada 6 horas, baixa sozinha e
+O instalador não tem assinatura digital, então o Windows avisa antes de abrir. O
+app procura atualização ao abrir e a cada 6 horas, baixa sozinha e
 instala ao sair (ou na hora, pelo menu do ícone na bandeja).
 
 ### Publicar uma versão
 
 1. Suba o número em `package.json` e rode `npm run dist`.
 2. No GitHub, crie uma release com a tag `v` + número (ex.: `v0.10.0`).
-3. Anexe de `release/`: os dois `.exe`, o
+3. Anexe de `release/`: o instalador, o
    `ConfiguradorUltimate2-Instalador.exe.blockmap` e o `latest.yml`. Sem o
    `latest.yml` ninguém recebe a atualização.
 4. Publique (rascunho e pré-release não contam).
@@ -120,9 +119,9 @@ Windows está entregando ao navegador.
 npm run dist
 ```
 
-Gera em `release/` o instalador e o portátil, que abrem com dois cliques, sem
+Gera em `release/` o instalador. O programa abre sem
 navegador. O app conecta sozinho quando o controle está ligado. Para abrir sem
-gerar os `.exe`, use `npm run app`.
+gerar o `.exe`, use `npm run app`.
 
 O ícone é o `build/icon.svg`; depois de mudá-lo, rode
 `npx electron build/make-icon.mjs`.

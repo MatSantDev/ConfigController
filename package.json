@@ -15,7 +15,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "app": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win nsis -c.compression=store --publish never && electron-builder --win portable --prepackaged release/win-unpacked --publish never"
+    "dist": "npm run build && electron-builder --win nsis -c.compression=store --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
@@ -55,12 +55,8 @@
     "win": {
       "icon": "build/icon.png",
       "target": [
-        "portable",
         "nsis"
       ]
-    },
-    "portable": {
-      "artifactName": "ConfiguradorUltimate2.exe"
     },
     "nsis": {
       "artifactName": "ConfiguradorUltimate2-Instalador.exe"

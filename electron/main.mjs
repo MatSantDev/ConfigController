@@ -7,7 +7,7 @@ import { createGameWatcher, listProcesses } from './games.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { folderGames, manualGame, storeGames } from './scan.mjs'
 import { createTray } from './tray.mjs'
-import { DOWNLOAD_PAGE, createUpdater, isPortable, updateLabel } from './update.mjs'
+import { createUpdater, updateLabel } from './update.mjs'
 
 const page = fileURLToPath(new URL('../dist/index.html', import.meta.url))
 const icon = fileURLToPath(new URL('../build/icon.png', import.meta.url))
@@ -32,10 +32,9 @@ function updateItems() {
   const state = updater.state()
   return [{
     label: updateLabel(state),
-    enabled: ['idle', 'ready', 'available'].includes(state.status),
+    enabled: ['idle', 'ready'].includes(state.status),
     click: () => {
       if (state.status === 'ready') installUpdate()
-      else if (state.status === 'available') shell.openExternal(DOWNLOAD_PAGE)
       else updater.check()
     },
   }]
@@ -185,7 +184,7 @@ else {
     Menu.setApplicationMenu(null)
     tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems })
     if (app.isPackaged) {
-      updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content), portable: isPortable(process.env) })
+      updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content) })
       tray.render()
     }
     createWindow()

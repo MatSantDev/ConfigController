@@ -17,10 +17,7 @@ A versão mostrada na tela vem do `package.json`; o `vite.config.ts` grava ela e
 hora do build no app. A cada entrega, rodar `npm run dist` para atualizar o
 `.exe`.
 
-O `dist` gera primeiro o instalador, com `compression=store` (mais rápido e do mesmo
-tamanho), e depois o portátil a partir da mesma pasta, com a compressão normal: com
-`store` ele passaria de 111 para 379 MB. O instalador vem antes porque é ele que cria
-o `app-update.yml` usado pela atualização automática.
+O `dist` gera só o instalador, com `compression=store` (mais rápido e do mesmo tamanho).
 
 A aba de macros se ajusta à largura do próprio quadro (container query em
 `styles/macros.css`), então vale para o layout lado a lado, o clássico e a janela

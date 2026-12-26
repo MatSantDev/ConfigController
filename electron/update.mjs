@@ -1,25 +1,18 @@
-// Atualização pelas releases do GitHub. A versão instalada baixa e instala sozinha; o portátil é um
-// arquivo solto, então só avisa e leva à página de download.
+// Atualização pelas releases do GitHub. O app baixa e instala sozinho.
 import updater from 'electron-updater'
 
 const CHECK_EVERY_MS = 6 * 60 * 60_000
 
-export const isPortable = (env) => !!env.PORTABLE_EXECUTABLE_FILE
-export const DOWNLOAD_PAGE = 'https://github.com/MatSantDev/ConfigController/releases/latest'
-
 // texto do item no menu da bandeja
 export function updateLabel({ status, version }) {
   if (status === 'ready') return `Reiniciar para atualizar (${version})`
-  if (status === 'available') return `Baixar a versão ${version}`
   if (status === 'downloading') return `Baixando a versão ${version}…`
   if (status === 'checking') return 'Procurando atualização…'
   return 'Procurar atualização'
 }
 
-export function createUpdater({ onChange, notify, portable }) {
+export function createUpdater({ onChange, notify }) {
   const { autoUpdater } = updater
-  autoUpdater.autoDownload = !portable
-  autoUpdater.autoInstallOnAppQuit = !portable
   let state = { status: 'idle' }
   // só avisa o resultado quando foi a pessoa que pediu
   let asked = false
@@ -33,10 +26,7 @@ export function createUpdater({ onChange, notify, portable }) {
   }
 
   autoUpdater.on('update-available', ({ version }) => {
-    if (!portable) return set({ status: 'downloading', version })
-    asked = false
-    set({ status: 'available', version })
-    notify('Versão nova', `A versão ${version} saiu. Baixe pelo menu do ícone.`)
+    set({ status: 'downloading', version })
   })
   autoUpdater.on('update-not-available', () => {
     set({ status: 'idle' })
