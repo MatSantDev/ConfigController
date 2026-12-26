@@ -1,6 +1,6 @@
 // Controle em SVG no traço do app desktop. Com onJump ganha as legendas, cada uma leva pro campo dela.
 // Com input acende o q tá apertado.
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { IDLE } from '../../domain/live-input'
 import { ledArcStart, ledFrame } from '../../domain/led'
@@ -63,6 +63,8 @@ interface Live {
 }
 
 function Drawing({ input, leds, done }: Live) {
+  // pode haver mais de um desenho na página, e o id do recorte vale para ela toda
+  const own = useId().replace(/[^\w-]/g, '')
   const on = (p: Part) => (input.pressed as readonly Part[]).includes(p)
   const key = (p: Part, lit: boolean, cls = '', go = mapOf(p)) => ({
     'data-part': p,
@@ -74,8 +76,7 @@ function Drawing({ input, leds, done }: Live) {
       {TRIGGERS.map((p, i) => {
         const part = TRIGGER_PARTS[i] as Part
         const v = i ? input.rt : input.lt
-        // id fixo: só tem um desenho na tela por vez
-        const clip = `pad-fill-${part}`
+        const clip = `pad-fill-${own}-${part}`
         return (
           <g key={part} {...key(part, v > 0, 'trigger', `triggers-${i ? 'right' : 'left'}_start`)}>
             <path className="part" d={closedPath(p)} />

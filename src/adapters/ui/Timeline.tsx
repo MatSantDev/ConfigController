@@ -7,6 +7,8 @@ import { StepActions, StepBody, pressed, stepLabel, type StepsProps } from './St
 // menos que isto ainda é um clique
 const CLICK_PX = 4
 const ZOOM = 1.5
+// px; abaixo disso "Pausa" sai cortado
+const NARROW = 48
 // uma macro curta não precisa ocupar a tela toda
 const MAX_AUTO = 2
 // perto da beirada, o arrasto rola a linha
@@ -194,7 +196,7 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
                     skipClick.current = false
                     if (!skip) onOpen(open === i ? null : i)
                   }}>
-                  <span className="block-keys">{label.join(' + ') || 'Pausa'}</span>
+                  <span className="block-keys">{label.join(' + ') || (blocks[i]!.width < NARROW ? '–' : 'Pausa')}</span>
                   <small>{ms}</small>
                 </button>
                 <span data-edge="" aria-hidden="true" {...pointer(i, 'size')} />

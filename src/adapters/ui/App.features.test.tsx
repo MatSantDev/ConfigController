@@ -112,6 +112,33 @@ it('na linha do tempo, abrir e dar zoom não é editar, e os controles do passo 
   await click(user, 'Duplicar')
   await click(user, 'Mais zoom')
   await click(user, 'Mover para antes')
+  expect(screen.getByRole('button', { name: 'Ajustar à tela' })).toBeEnabled()
   expect(screen.getAllByRole('button', { name: /^Passo \d/ }).map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
   expect(screen.getByText('Passos (2 de 200)')).toBeInTheDocument()
+})
+
+it('outra macro começa ajustada à tela, sem o zoom da anterior', async () => {
+  const { user } = await demo()
+  await click(user, 'Macros')
+  await click(user, 'Adicionar passo')
+  await user.type(screen.getByLabelText('Nome da macro'), 'Combo')
+  await click(user, 'Salvar na biblioteca')
+  await click(user, 'Mais zoom')
+  await click(user, 'Usar Combo')
+  expect(screen.getByRole('button', { name: 'Ajustar à tela' })).toBeDisabled()
+})
+
+it('a prévia da macro não escreve no controle nem conta como edição', async () => {
+  const { t, user } = await demo()
+  await click(user, 'Macros')
+  await click(user, 'Adicionar passo')
+  await click(user, 'B')
+  await user.type(screen.getByLabelText('Nome da macro'), 'Combo')
+  // salva na biblioteca: a partir daqui não há edição por perder
+  await click(user, 'Salvar na biblioteca')
+  await click(user, 'Ver prévia')
+  await new Promise((r) => setTimeout(r, 300))
+  expect(wrote(t)).toBe(false)
+  await click(user, 'Manual')
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

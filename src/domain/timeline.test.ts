@@ -42,6 +42,14 @@ it('o marcador anda na proporção de cada bloco', () => {
   expect(headX(layout([s(0)], 1), [s(0)], 0, 0)).toBe(0)
 })
 
+it('ajustada, a linha cabe mesmo com blocos na largura mínima', () => {
+  const mixed = [s(16), s(60), s(800), s(90), s(400)]
+  const width = (list: Step[], w: number) => layout(list, fitScale(list, w)).reduce((sum, b) => sum + b.width, 0)
+  expect(width(mixed, 400)).toBeCloseTo(400)
+  // não cabe nem com todos no mínimo: fica no mínimo
+  expect(width(mixed, 100)).toBe(5 * 28)
+})
+
 it('a escala que cabe na tela é sempre um número útil', () => {
   expect(fitScale(equal, 600)).toBe(2)
   for (const scale of [fitScale([], 500), fitScale([s(0)], 500), fitScale(equal, 0)]) expect(scale).toBe(1)

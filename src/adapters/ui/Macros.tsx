@@ -7,9 +7,10 @@ import type { ProfileIndex } from '../../domain/values'
 import { captureInto, recordSteps, toSample, type Sample } from '../../input/recorder'
 import { macroStore } from './library-store'
 import { MacroLibrary, sameMacro, saveToLibrary } from './MacroLibrary'
+import { MacroPreview } from './MacroPreview'
 import { MacroSteps } from './MacroSteps'
 import { functionName } from './names'
-import { Timeline } from './Timeline'
+import { Timeline, type Head } from './Timeline'
 import { useGamepad } from './useGamepad'
 
 const playText = (cycles: MacroDraft['cycles']) => (cycles === 'loop' ? 'liga/desliga' : cycles === 1 ? 'toca 1 vez' : `toca ${cycles} vezes`)
@@ -48,6 +49,8 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   // passo com os controles à mostra; os outros ficam numa linha
   const [open, setOpen] = useState<number | null>(null)
   const [asList, setAsList] = useState(() => localStorage.getItem(VIEW_KEY) === 'lista')
+  // por onde a prévia move o marcador da linha do tempo
+  const head = useRef<((at: Head) => void) | null>(null)
   const list = macroStore.use()
   // a macro como veio do controle ou da biblioteca
   const [baseline, setBaseline] = useState<SavedMacro>(BLANK)
@@ -72,7 +75,11 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   useLayoutEffect(() => onDirty(edited || recording), [edited, recording])
   useLayoutEffect(() => () => onDirty(false), [])
 
+  // nova chave = a linha do tempo e a prévia recomeçam para a macro que chegou
+  const [turn, setTurn] = useState(0)
+
   function show(m: SavedMacro) {
+    setTurn((n) => n + 1)
     reading.current++
     setBaseline(m)
     setName(m.name)
@@ -245,7 +252,8 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
         </div>
         {recording && <p className="hint">Gravando… faça a sequência no controle e clique em Parar com o mouse. Ela substitui os passos abaixo.</p>}
         {!recording && !steps.length && <p className="hint">Adicione um passo ou use "Gravar jogando" para fazer a sequência no controle.</p>}
-        {steps.length > 0 && (asList ? <MacroSteps {...stepsProps} /> : <Timeline key={`${profile}/${index}`} {...stepsProps} disabled={busy || recording} />)}
+        {steps.length > 0 && <MacroPreview key={`previa-${turn}`} steps={steps} cycles={onScreen.cycles} intervalMs={interval} disabled={busy || recording} onHead={(at) => head.current?.(at)} />}
+        {steps.length > 0 && (asList ? <MacroSteps {...stepsProps} /> : <Timeline key={`linha-${turn}`} {...stepsProps} disabled={busy || recording} headRef={head} />)}
         <button type="button" className="small add-step" disabled={recording || steps.length >= MAX_STEPS}
           onClick={() => { setSteps([...steps, { ms: 50, buttons: [], ls: [127, 127], rs: [127, 127] }]); setOpen(steps.length); setCapture(null) }}>Adicionar passo</button>
 

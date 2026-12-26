@@ -19,8 +19,16 @@ export function layout(steps: readonly Step[], pxPerMs: number): Block[] {
 }
 
 export function fitScale(steps: readonly Step[], width: number): number {
-  const total = steps.reduce((sum, s) => sum + s.ms, 0)
-  return total > 0 && width > 0 ? width / total : 1
+  // do mais longo ao mais curto: quem ficaria menor que o mínimo ocupa o mínimo, e o resto se divide
+  const times = steps.map((s) => s.ms).sort((a, b) => b - a)
+  let total = times.reduce((sum, ms) => sum + ms, 0)
+  if (!(total > 0) || width <= 0) return 1
+  let room = width
+  while (times.length > 1 && times.at(-1)! * (room / total) < MIN_BLOCK) {
+    total -= times.pop()!
+    room -= MIN_BLOCK
+  }
+  return Math.max(room, MIN_BLOCK) / total
 }
 
 export function resized(ms: number, dx: number, pxPerMs: number): number {
