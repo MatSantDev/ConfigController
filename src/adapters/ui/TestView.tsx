@@ -6,6 +6,7 @@ import { BUTTON_IDS, newlyActive, readSnapshot, type InputId, type Snapshot } fr
 import { describeInput, NAMES } from './labels'
 import { Pad } from './Pad'
 import { BatteryCard } from './BatteryCard'
+import { ReflexTest } from './ReflexTest'
 import { StickTest } from './StickTest'
 import { useGamepad } from './useGamepad'
 
@@ -132,6 +133,7 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
         </ul>
       </div>
       <StickTest snapshot={snapshot} ready={name !== null} dead={dead} />
+      <ReflexTest snapshot={snapshot} ready={name !== null} />
       <BatteryCard />
       {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
       <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
