@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.10.1**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.11.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -67,7 +67,7 @@ e vertical (o controle guarda um início e um fim por analógico).
 | Arquivo | Para quê |
 |---|---|
 | `ConfiguradorUltimate2-Instalador.exe` | instala no seu usuário, sem pedir administrador, e **se atualiza sozinho** |
-| `ConfiguradorUltimate2.exe` | portátil: roda direto, sem instalar, e não se atualiza |
+| `ConfiguradorUltimate2.exe` | portátil: roda direto, sem instalar; avisa quando há versão nova, e o download é seu |
 
 Os dois não têm assinatura digital, então o Windows avisa antes de abrir. A
 versão instalada procura atualização ao abrir e a cada 6 horas, baixa sozinha e

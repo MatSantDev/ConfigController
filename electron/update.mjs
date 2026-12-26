@@ -1,20 +1,25 @@
-// Atualização pelas releases do GitHub. Só a versão instalada se atualiza: o portátil é um arquivo solto.
+// Atualização pelas releases do GitHub. A versão instalada baixa e instala sozinha; o portátil é um
+// arquivo solto, então só avisa e leva à página de download.
 import updater from 'electron-updater'
 
 const CHECK_EVERY_MS = 6 * 60 * 60_000
 
-export const canUpdate = ({ packaged, env }) => packaged && !env.PORTABLE_EXECUTABLE_FILE
+export const isPortable = (env) => !!env.PORTABLE_EXECUTABLE_FILE
+export const DOWNLOAD_PAGE = 'https://github.com/MatSantDev/ConfigController/releases/latest'
 
-// texto do item no menu da bandeja; null = sem item
+// texto do item no menu da bandeja
 export function updateLabel({ status, version }) {
   if (status === 'ready') return `Reiniciar para atualizar (${version})`
+  if (status === 'available') return `Baixar a versão ${version}`
   if (status === 'downloading') return `Baixando a versão ${version}…`
   if (status === 'checking') return 'Procurando atualização…'
   return 'Procurar atualização'
 }
 
-export function createUpdater({ onChange, notify }) {
+export function createUpdater({ onChange, notify, portable }) {
   const { autoUpdater } = updater
+  autoUpdater.autoDownload = !portable
+  autoUpdater.autoInstallOnAppQuit = !portable
   let state = { status: 'idle' }
   // só avisa o resultado quando foi a pessoa que pediu
   let asked = false
@@ -27,7 +32,12 @@ export function createUpdater({ onChange, notify }) {
     asked = false
   }
 
-  autoUpdater.on('update-available', ({ version }) => set({ status: 'downloading', version }))
+  autoUpdater.on('update-available', ({ version }) => {
+    if (!portable) return set({ status: 'downloading', version })
+    asked = false
+    set({ status: 'available', version })
+    notify('Versão nova', `A versão ${version} saiu. Baixe pelo menu do ícone.`)
+  })
   autoUpdater.on('update-not-available', () => {
     set({ status: 'idle' })
     answer('Você já está na versão mais nova.')
@@ -57,6 +67,7 @@ export function createUpdater({ onChange, notify }) {
   return {
     state: () => state,
     check: () => check(true),
+    checkQuietly: () => check(),
     install: () => autoUpdater.quitAndInstall(true, true),
   }
 }

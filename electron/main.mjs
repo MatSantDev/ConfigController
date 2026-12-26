@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { freePath } from './free-path.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { createTray } from './tray.mjs'
-import { canUpdate, createUpdater, updateLabel } from './update.mjs'
+import { DOWNLOAD_PAGE, createUpdater, isPortable, updateLabel } from './update.mjs'
 
 const page = fileURLToPath(new URL('../dist/index.html', import.meta.url))
 const icon = fileURLToPath(new URL('../build/icon.png', import.meta.url))
@@ -28,8 +28,12 @@ function updateItems() {
   const state = updater.state()
   return [{
     label: updateLabel(state),
-    enabled: state.status === 'idle' || state.status === 'ready',
-    click: () => (state.status === 'ready' ? installUpdate() : updater.check()),
+    enabled: ['idle', 'ready', 'available'].includes(state.status),
+    click: () => {
+      if (state.status === 'ready') installUpdate()
+      else if (state.status === 'available') shell.openExternal(DOWNLOAD_PAGE)
+      else updater.check()
+    },
   }]
 }
 
@@ -45,7 +49,11 @@ function allowController({ webContents: { session } }) {
 }
 
 function openWindow() {
-  if (!main) return createWindow()
+  if (!main) {
+    // o app pode ter ficado horas na bandeja: procura de novo ao ser aberto
+    updater?.checkQuietly()
+    return createWindow()
+  }
   if (main.isMinimized()) main.restore()
   main.focus()
 }
@@ -112,8 +120,8 @@ else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems })
-    if (canUpdate({ packaged: app.isPackaged, env: process.env })) {
-      updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content) })
+    if (app.isPackaged) {
+      updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content), portable: isPortable(process.env) })
       tray.render()
     }
     createWindow()
