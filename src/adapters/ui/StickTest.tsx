@@ -1,7 +1,9 @@
 // Drift (analógico solto) e alcance (girando pela borda) dos dois analógicos.
 import { useEffect, useRef, useState } from 'react'
+import { TOUCHED, addDrift, type DriftEntry } from '../../domain/drift-log'
 import { addSample, circleResult, emptyCircle, suggestDeadZone } from '../../domain/stick-test'
 import type { Snapshot } from '../../input/snapshot'
+import { DriftHistory, readDrift, writeDrift } from './DriftHistory'
 
 const REST_MS = 2000
 const SIDES = [['left', 'Analógico esquerdo'], ['right', 'Analógico direito']] as const
@@ -37,7 +39,16 @@ export function StickTest({ snapshot, ready, dead }: Props) {
   const [circle, setCircle] = useState(() => ({ left: emptyCircle(), right: emptyCircle() }))
   const [measuring, setMeasuring] = useState(false)
   const [rest, setRest] = useState<Sides | null>(null)
+  const [touched, setTouched] = useState(false)
+  const [log, setLog] = useState(readDrift)
   const peak = useRef<Sides>({ left: 0, right: 0 })
+  const deadNow = useRef(dead)
+  deadNow.current = dead
+
+  function keep(list: DriftEntry[]) {
+    writeDrift(list)
+    setLog(list)
+  }
 
   useEffect(() => {
     setCircle((c) => ({ left: addSample(c.left, snapshot.left.x, snapshot.left.y), right: addSample(c.right, snapshot.right.x, snapshot.right.y) }))
@@ -47,8 +58,11 @@ export function StickTest({ snapshot, ready, dead }: Props) {
   useEffect(() => {
     if (!measuring) return
     const timer = setTimeout(() => {
-      setRest(peak.current)
       setMeasuring(false)
+      const { left, right } = peak.current
+      if (Math.max(left, right) > TOUCHED) return setTouched(true)
+      setRest({ left, right })
+      keep(addDrift(readDrift(), { t: Date.now(), left, right, dead: deadNow.current }))
     }, REST_MS)
     return () => clearTimeout(timer)
   }, [measuring])
@@ -56,6 +70,7 @@ export function StickTest({ snapshot, ready, dead }: Props) {
   function measure() {
     peak.current = { left: distance(snapshot.left), right: distance(snapshot.right) }
     setRest(null)
+    setTouched(false)
     setMeasuring(true)
   }
 
@@ -85,8 +100,10 @@ export function StickTest({ snapshot, ready, dead }: Props) {
       </div>
       <div className="row">
         <button type="button" disabled={!ready || measuring} onClick={measure}>{measuring ? 'Medindo… não toque' : 'Medir parado'}</button>
-        <button type="button" onClick={() => { setCircle({ left: emptyCircle(), right: emptyCircle() }); setRest(null) }}>Limpar</button>
+        <button type="button" onClick={() => { setCircle({ left: emptyCircle(), right: emptyCircle() }); setRest(null); setTouched(false) }}>Limpar</button>
       </div>
+      {touched && <p className="warn" role="alert">Um analógico foi mexido durante a medição. Solte os dois e meça de novo: esta não foi guardada.</p>}
+      <DriftHistory list={log} onRemove={(gone) => keep(readDrift().filter((e) => e.t !== gone.t))} />
     </section>
   )
 }

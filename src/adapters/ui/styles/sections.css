@@ -77,3 +77,15 @@
 .reflex .pad { display: block; width: min(100%, 420px); margin: 0 auto; }
 .reflex p { margin: 0; }
 .reflex-now { font-size: 1.25rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* cores conferidas para daltonismo e contraste nos dois temas */
+.drift-history { --left: light-dark(#6741d9, #7c5cd6); --right: light-dark(#b8650a, #c9791f); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
+.drift-history h4 { margin: 0; }
+.drift-chart { width: 100%; }
+.drift-legend { display: flex; gap: var(--s4); margin: 0 0 var(--s2); font-size: 0.85rem; color: var(--muted); }
+.drift-legend span::before { content: ''; display: inline-block; width: 14px; height: 3px; margin-right: 6px; border-radius: 2px; vertical-align: middle; background: var(--side); }
+[data-side='left'] { --side: var(--left); }
+[data-side='right'] { --side: var(--right); }
+.drift-chart polyline { stroke: var(--side); }
+.drift-chart .dot { fill: none; stroke: var(--side); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.drift-history td small { color: var(--muted); }
