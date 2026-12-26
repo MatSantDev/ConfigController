@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { freePath } from './free-path.mjs'
 import { createGameWatcher, listProcesses } from './games.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
+import { folderGames, manualGame, storeGames } from './scan.mjs'
 import { createTray } from './tray.mjs'
 import { DOWNLOAD_PAGE, createUpdater, isPortable, updateLabel } from './update.mjs'
 
@@ -116,6 +117,28 @@ function createWindow() {
   win.loadFile(page)
 }
 
+// pedidos da aba Jogos
+function answerGamesTab() {
+  const pick = async (options) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(main, options)
+    return canceled ? null : filePaths[0]
+  }
+  ipcMain.handle('scan-stores', () => storeGames())
+  ipcMain.handle('scan-folder', async () => {
+    const dir = await pick({ properties: ['openDirectory'] })
+    return dir ? folderGames(dir) : null
+  })
+  ipcMain.handle('pick-exe', async () => {
+    const path = await pick({ properties: ['openFile'], filters: [{ name: 'Programas', extensions: ['exe'] }] })
+    return path ? manualGame(path) : null
+  })
+  ipcMain.handle('running', () => listProcesses())
+  ipcMain.handle('icon', async (_event, path) => {
+    if (typeof path !== 'string' || !/\.exe$/i.test(path) || !existsSync(path)) return null
+    return (await app.getFileIcon(path, { size: 'large' })).toDataURL()
+  })
+}
+
 // com a janela aberta quem fala com o controle é ela
 function ask(script) {
   if (!main) return tray.runHidden('jogo', script, 60_000)
@@ -167,6 +190,7 @@ else {
     }
     createWindow()
     watchGames()
+    answerGamesTab()
   })
   // sem isto o Electron encerra ao fechar a última janela; quem decide é o 'closed' da janela
   app.on('window-all-closed', () => {})

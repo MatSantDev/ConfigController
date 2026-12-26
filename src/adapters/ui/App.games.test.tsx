@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ConfigSession } from '../../application/config-session'
+import { parseGames, serializeGames } from '../../domain/games'
 import { serializeLibrary } from '../../domain/library'
 import { decode } from '../../domain/record'
 import { DemoTransport, demoRecord } from '../demo'
@@ -26,17 +27,55 @@ function seed() {
   localStorage.setItem('biblioteca', serializeLibrary([{ name: 'Fazenda', mode: doc.gamepad_mode, slot }]))
 }
 
-it('adiciona um jogo e avisa o processo principal', async () => {
+const celeste = { name: 'Celeste.exe', title: 'Celeste', source: 'Steam', path: 'C:\\s\\Celeste.exe', exes: ['C:\\s\\Celeste.exe'] }
+const hades = { name: 'Hades.exe', title: 'Hades', source: 'Epic', path: 'C:\\e\\Hades.exe', exes: ['C:\\e\\Hades.exe', 'C:\\e\\HadesVulkan.exe'] }
+
+function desktop(extra: Partial<NonNullable<Window['desktop']>> = {}) {
   const setGames = vi.fn()
-  window.desktop = { setGames }
+  window.desktop = {
+    setGames, scanStores: async () => [celeste, hades], scanFolder: async () => null, pickExe: async () => null,
+    icon: async () => null, running: async () => [], ...extra,
+  }
+  return setGames
+}
+
+async function games() {
   seed()
   await open()
   await userEvent.click(screen.getByRole('button', { name: 'Jogos' }))
-  await userEvent.upload(screen.getByLabelText('Arquivo do jogo (.exe)'), new File([''], 'Stardew Valley.exe'))
+}
+
+it('adiciona à mão, avisa o processo principal e remove', async () => {
+  const setGames = desktop({ pickExe: async () => celeste, running: async () => ['celeste.exe'] })
+  await games()
   await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-  expect(setGames).toHaveBeenLastCalledWith(['Stardew Valley.exe'])
-  await userEvent.click(screen.getByRole('button', { name: 'Apagar Stardew Valley.exe' }))
+  expect(await screen.findByText(/aberto agora/)).toBeInTheDocument()
+  expect(setGames).toHaveBeenLastCalledWith(['Celeste.exe'])
+  await userEvent.click(screen.getByRole('button', { name: 'Remover Celeste' }))
   expect(setGames).toHaveBeenLastCalledWith([])
+})
+
+it('procura, adiciona só os marcados com o .exe escolhido e não oferece de novo', async () => {
+  const setGames = desktop()
+  await games()
+  await userEvent.click(screen.getByRole('button', { name: 'Procurar jogos' }))
+  await userEvent.click(await screen.findByRole('checkbox', { name: /Hades/ }))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Arquivo de Hades' }), 'C:\\e\\HadesVulkan.exe')
+  await userEvent.click(screen.getByRole('button', { name: 'Adicionar 1 jogo' }))
+  expect(setGames).toHaveBeenLastCalledWith(['HadesVulkan.exe'])
+  expect(screen.getByRole('combobox', { name: 'Perfil de Hades' })).toHaveValue('Fazenda')
+  expect(screen.queryByRole('checkbox', { name: /Hades/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: /Celeste/ })).toBeInTheDocument()
+})
+
+it('jogo cujo perfil sumiu pede outro, e a troca é guardada', async () => {
+  desktop()
+  localStorage.setItem('biblioteca-jogos', serializeGames([{ name: 'a.exe', profile: 'Sumido' }]))
+  await games()
+  const select = screen.getByRole('combobox', { name: 'Perfil de a' })
+  expect(select).toHaveValue('')
+  await userEvent.selectOptions(select, 'Fazenda')
+  expect(parseGames(localStorage.getItem('biblioteca-jogos')!)).toEqual([{ name: 'a.exe', profile: 'Fazenda' }])
 })
 
 it('sem window.desktop não mostra a aba Jogos', async () => {

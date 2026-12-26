@@ -7,5 +7,13 @@ interface Window {
   applyGame?: (exe: string, needsBackup: boolean) => Promise<import('./adapters/game').GameResult>
   restoreProfile?: (slot: number) => Promise<import('./adapters/game').RestoreResult | import('./adapters/game').GameFailure>
   // só no programa do Windows (electron/preload.cjs)
-  desktop?: { setGames(names: string[]): void }
+  desktop?: {
+    setGames(names: string[]): void
+    scanStores(): Promise<import('./domain/found-game').FoundGame[]>
+    // null = desistiu de escolher
+    scanFolder(): Promise<import('./domain/found-game').FoundGame[] | null>
+    pickExe(): Promise<import('./domain/found-game').FoundGame | null>
+    icon(path: string): Promise<string | null>
+    running(): Promise<string[]>
+  }
 }

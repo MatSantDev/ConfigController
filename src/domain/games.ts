@@ -3,6 +3,10 @@
 export interface GameRule {
   name: string
   profile: string
+  // só para mostrar na tela; ausentes em listas antigas
+  title?: string
+  source?: string
+  path?: string
 }
 
 const FORMAT = 'ultimate2-jogos-1'

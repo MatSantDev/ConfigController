@@ -1,0 +1,20 @@
+/* aba Jogos */
+.games { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s4); }
+.games-head { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; }
+.games-head > div:first-child { flex: 1 1 260px; }
+.games-head h2, .games-head h3 { margin: 0; }
+.games-head .hint { margin: 0; }
+.game-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.game { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 1px 2px var(--shadow); }
+.game select { flex: 0 1 180px; min-width: 130px; }
+.game-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--surface-2); font-size: 1.3rem; }
+.game-icon img { width: 32px; height: 32px; }
+.game-name { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.game-name b { font-weight: 600; }
+.game-name small { color: var(--muted); font-size: 0.82rem; }
+.game-name em { font-style: normal; color: var(--ok); }
+.game-name .missing { color: var(--error); }
+.game-pick { flex: 1 1 240px; display: flex; align-items: center; gap: var(--s3); cursor: pointer; }
+.game-empty { margin: 0; padding: var(--s6) var(--s4); text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--r); }
+.game-found { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--surface-2); border-radius: var(--r-lg); }
+.games-add { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: flex-end; }
