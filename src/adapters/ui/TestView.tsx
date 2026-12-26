@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { IDLE, type LiveInput, type LivePart } from '../../domain/live-input'
 import { PROTOCOL_NAME } from '../../input/recorder'
 import { openDinput, type DinputState } from '../dinput'
-import { newlyActive, readSnapshot, type InputId, type Snapshot } from '../../input/snapshot'
-import { describeInput } from './labels'
+import { BUTTON_IDS, newlyActive, readSnapshot, type InputId, type Snapshot } from '../../input/snapshot'
+import { describeInput, NAMES } from './labels'
 import { Pad } from './Pad'
+import { BatteryCard } from './BatteryCard'
 import { StickTest } from './StickTest'
 import { useGamepad } from './useGamepad'
 
@@ -13,8 +14,13 @@ const SHOWN_APART: InputId[] = ['LT', 'RT', 'LStick', 'RStick']
 // nomes dos extras no desenho
 const EXTRAS: Partial<Record<InputId, string>> = { PR: 'P1', PL: 'P2', L4: 'P3', R4: 'P4' }
 
+// nome da parte no desenho
+const partOf = (id: InputId) => (EXTRAS[id] ?? PROTOCOL_NAME[id] ?? id) as LivePart
+// só o modo DInput informa estes
+const BACK: readonly InputId[] = ['L4', 'R4', 'PL', 'PR']
+
 function toLive(s: Snapshot): LiveInput {
-  const pressed = [...s.active].filter((id) => !SHOWN_APART.includes(id)).map((id) => (EXTRAS[id] ?? PROTOCOL_NAME[id] ?? id) as LivePart)
+  const pressed = [...s.active].filter((id) => !SHOWN_APART.includes(id)).map(partOf)
   const axis = ({ x, y }: { x: number; y: number }) => [s.active.size ? x : 0, s.active.size ? y : 0] as const
   return s.active.size ? { pressed, lt: s.lt, rt: s.rt, left: axis(s.left), right: axis(s.right) } : IDLE
 }
@@ -77,7 +83,14 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
   const nextKey = useRef(0)
   const [log, setLog] = useState<{ key: number; text: string }[]>([])
 
+  const [presses, setPresses] = useState<Partial<Record<InputId, number>>>({})
+  const checked: readonly InputId[] = dinput.state ? [...BUTTON_IDS, ...BACK] : BUTTON_IDS
+  const missing = checked.filter((id) => !presses[id]).length
+  const done = new Set<string>(Object.keys(presses).map((id) => partOf(id as InputId)))
+
   useEffect(() => {
+    const pressed = newlyActive(previous.current, snapshot).filter((id) => id !== 'LStick' && id !== 'RStick')
+    if (pressed.length) setPresses((old) => pressed.reduce((all, id) => ({ ...all, [id]: (all[id] ?? 0) + 1 }), old))
     const entries = newlyActive(previous.current, snapshot).map((id) => ({ key: nextKey.current++, text: describeInput(id, snapshot) }))
     previous.current = snapshot
     entries.reverse()
@@ -91,7 +104,7 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
       {!snapshot.standard && (
         <p className="warn">O navegador não reconheceu o formato deste controle: os botões podem não acender. Use o receptor 2.4G ou o cabo.</p>
       )}
-      <div className="test-pad"><Pad input={toLive(snapshot)} /></div>
+      <div className="test-pad"><Pad input={toLive(snapshot)} done={done} /></div>
       <div className="cards test-cards">
         <div className="card">
           <h3>Gatilhos e analógicos</h3>
@@ -107,7 +120,19 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
           {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
         </div>
       </div>
+      <div className="card check">
+        <div className="check-head">
+          <h3>Checagem dos botões</h3>
+          <b>{missing ? `Faltam ${missing} de ${checked.length}` : 'Todos testados'}</b>
+          <button type="button" onClick={() => setPresses({})}>Zerar</button>
+        </div>
+        <p className="hint">Aperte cada botão uma vez. Se um toque contar 2, ele está repicando.</p>
+        <ul className="check-list" aria-label="Botões testados">
+          {checked.map((id) => <li key={id} className={presses[id] ? 'done' : undefined}>{presses[id] ? `${NAMES[id]} ×${presses[id]}` : NAMES[id]}</li>)}
+        </ul>
+      </div>
       <StickTest snapshot={snapshot} ready={name !== null} dead={dead} />
+      <BatteryCard />
       {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
       <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
       {'hid' in navigator && !dinput.state && (

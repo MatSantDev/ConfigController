@@ -34,7 +34,7 @@ function desktop(extra: Partial<NonNullable<Window['desktop']>> = {}) {
   const setGames = vi.fn()
   window.desktop = {
     setGames, scanStores: async () => [celeste, hades], scanFolder: async () => null, pickExe: async () => null,
-    icon: async () => null, running: async () => [], ...extra,
+    icon: async () => null, running: async () => [], battery: async () => ({ runs: [], now: { level: null, charging: false, hoursLeft: null }, uses: [] }), ...extra,
   }
   return setGames
 }

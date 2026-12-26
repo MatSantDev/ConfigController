@@ -23,6 +23,10 @@ A aba de macros se ajusta à largura do próprio quadro (container query em
 `styles/macros.css`), então vale para o layout lado a lado, o clássico e a janela
 pequena. `MacroSteps.tsx` mostra um passo aberto por vez.
 
+A bandeja guarda cada leitura de bateria em `bateria.json` (`electron/battery-history.mjs`): trechos no
+mesmo nível, 30 dias. O controle não diz se está carregando, então subir é carga e descer é uso. A
+estimativa usa o ritmo do último uso longo o bastante; a tela pede tudo por `window.desktop.battery`.
+
 `index.html` (raiz) é o molde do Vite; `dist/index.html` é o app gerado.
 
 Os testes ficam ao lado de cada arquivo (`*.test.ts`).

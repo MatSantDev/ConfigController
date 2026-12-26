@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.17.3**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.18.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -47,6 +47,9 @@ Downloads, sem perguntar.
 - Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar. A tela
   avisa quando a cópia salva ficou diferente do perfil, para atualizar.
   Copiar ou salvar um perfil leva as macros junto (dá para desligar)
+- Aba Teste ao vivo com checagem de todos os botões: marca os já testados e conta os toques
+- Bateria: estimativa de quanto falta, gráfico de 24 h e 7 dias, usos recentes e aviso de carga
+  completa. O controle só informa a porcentagem, e o registro depende do app aberto na bandeja
 - Ícone na bandeja com a bateria e aviso abaixo de 20%. Fechar a janela deixa o app lá, gastando
   pouco (dá para desligar no menu do ícone). Para encerrar, use "Sair"
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`). O `.json` traz também as

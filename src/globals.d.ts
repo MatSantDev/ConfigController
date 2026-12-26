@@ -15,5 +15,6 @@ interface Window {
     pickExe(): Promise<import('./domain/found-game').FoundGame | null>
     icon(path: string): Promise<string | null>
     running(): Promise<string[]>
+    battery(): Promise<import('./domain/battery-report').BatteryReport>
   }
 }

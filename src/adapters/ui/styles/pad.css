@@ -28,6 +28,9 @@
 /* botão apertado no controle: acende roxo e afunda rápido, apaga devagar ao soltar */
 .pad .key { transform-box: fill-box; transform-origin: center; transition: transform 0.18s ease-out; }
 .pad .key .part, .pad .part.key, .pad .key text, .pad .key .ink { transition: fill 0.3s ease-out, stroke 0.3s ease-out, filter 0.3s ease-out; }
+/* já testado na aba Teste ao vivo */
+.pad .key.done:not(.lit) .part, .pad .part.key.done:not(.lit) { stroke: var(--ok); }
+.pad .arm.key.done:not(.lit) { stroke: var(--ok); stroke-width: 2; }
 .pad .key.lit:not(.stick, .trigger) { transform: scale(0.9); transition-duration: 0.06s; }
 .pad .key.lit .part, .pad .part.key.lit { fill: var(--accent); stroke: var(--accent); filter: drop-shadow(0 0 5px var(--accent)); transition-duration: 0.06s; }
 .pad .key.lit text, .pad .key.lit .ink { fill: var(--accent-fg); transition-duration: 0.06s; }

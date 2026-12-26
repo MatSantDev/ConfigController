@@ -4,6 +4,7 @@ import { app, BrowserWindow, Menu, Tray, nativeImage } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { batteryLabel, lowWarning } from './battery.mjs'
+import { addReading, estimate, fullWarning, uses } from './battery-history.mjs'
 
 const OPEN_EVERY_MS = 30_000
 const CLOSED_EVERY_MS = 5 * 60_000
@@ -18,6 +19,15 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
   } catch {}
   let level = null
   let warned = false
+  let fullWarned = false
+  const log = join(app.getPath('userData'), 'bateria.json')
+  let runs = []
+  try {
+    const saved = JSON.parse(readFileSync(log, 'utf8'))
+    if (Array.isArray(saved)) runs = saved
+  } catch {}
+  const now = () => estimate(runs, Date.now())
+  const label = () => batteryLabel(level, level === null ? undefined : now())
   // uma janela oculta por vez: a leitura da bateria cede o lugar à gravação do perfil de um jogo
   let reader = null
   let writing = null
@@ -26,9 +36,9 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
   const tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }))
 
   function render() {
-    tray.setToolTip(`Configurador Ultimate 2\n${batteryLabel(level)}`)
+    tray.setToolTip(`Configurador Ultimate 2\n${label()}`)
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: batteryLabel(level), enabled: false },
+      { label: label(), enabled: false },
       { type: 'separator' },
       { label: 'Abrir', click: openWindow },
       {
@@ -49,6 +59,14 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
 
   function update(next) {
     level = next
+    if (level !== null) {
+      const t = Date.now()
+      const full = fullWarning(runs, t, level, fullWarned)
+      fullWarned = full.warned
+      if (full.warn) notify('Bateria cheia', 'O controle chegou a 100%. Já pode tirar do cabo.')
+      runs = addReading(runs, t, level)
+      writeFileSync(log, JSON.stringify(runs))
+    }
     const low = lowWarning(level, warned)
     warned = low.warned
     if (low.warn) notify('Bateria baixa', `O controle está com ${level}%.`)
@@ -114,6 +132,7 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
 
   return {
     keeps: () => keep,
+    battery: () => ({ runs, now: now(), uses: uses(runs).slice(-6) }),
     render,
     notify,
     runHidden,

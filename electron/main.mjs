@@ -190,6 +190,7 @@ else {
     createWindow()
     watchGames()
     answerGamesTab()
+    ipcMain.handle('battery', () => tray.battery())
   })
   // sem isto o Electron encerra ao fechar a última janela; quem decide é o 'closed' da janela
   app.on('window-all-closed', () => {})

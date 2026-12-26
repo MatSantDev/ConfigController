@@ -1,4 +1,4 @@
-// A única ponte com o processo principal, para a aba Jogos.
+// A única ponte com o processo principal: a aba Jogos e o histórico da bateria.
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('desktop', {
@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('desktop', {
   pickExe: () => ipcRenderer.invoke('pick-exe'),
   icon: (path) => ipcRenderer.invoke('icon', path),
   running: () => ipcRenderer.invoke('running'),
+  battery: () => ipcRenderer.invoke('battery'),
 })

@@ -57,15 +57,17 @@ function LedRings({ theme, slot }: Leds) {
 
 interface Live {
   input: LiveInput
+  // partes já testadas: ficam marcadas depois de soltar
+  done?: ReadonlySet<string>
   leds?: Leds
 }
 
-function Drawing({ input, leds }: Live) {
+function Drawing({ input, leds, done }: Live) {
   const on = (p: Part) => (input.pressed as readonly Part[]).includes(p)
   const key = (p: Part, lit: boolean, cls = '', go = mapOf(p)) => ({
     'data-part': p,
     'data-go': go,
-    className: `${cls} key${lit ? ' lit' : ''}`.trim(),
+    className: `${cls} key${lit ? ' lit' : ''}${done?.has(p) ? ' done' : ''}`.trim(),
   })
   return (
     <g transform={`translate(${OX} 0)`}>
@@ -134,8 +136,8 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`
 
 type Jump = Pick<Callout, 'panel' | 'field'>
 
-export function Pad({ onJump, input = IDLE, leds }: Partial<Live> & { onJump?: (c: Jump) => void }) {
-  const live = { input, leds }
+export function Pad({ onJump, input = IDLE, leds, done }: Partial<Live> & { onJump?: (c: Jump) => void }) {
+  const live = { input, leds, done }
   const cls = 'pad'
   if (!onJump) {
     return (

@@ -7,6 +7,12 @@
 .test-pad { max-width: 640px; margin: var(--s5) auto; }
 .test-pad .pad { width: 100%; display: block; }
 .test-cards { max-width: 720px; margin: 0 auto var(--s4); text-align: left; }
+.check { max-width: 720px; margin: 0 auto var(--s4); text-align: left; }
+.check-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.check-head h3 { flex: 1; margin: 0; }
+.check-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.check-list li { padding: 2px var(--s3); border: 1px dashed var(--line-strong); border-radius: 999px; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.check-list li.done { border: 1px solid var(--ok); color: inherit; }
 .meter { display: flex; align-items: center; gap: var(--s3); font-variant-numeric: tabular-nums; }
 .meter meter { flex: 1; }
 .log { margin: 0; padding-left: 22px; }
@@ -50,3 +56,20 @@
 
 .stick-macro { display: flex; flex-direction: column; gap: var(--s2); }
 .stick-macro .hint { margin: 0; }
+
+.battery { max-width: 720px; margin: 0 auto var(--s4); text-align: left; }
+.battery button[aria-pressed="true"] { border-color: var(--accent); }
+.battery-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3); }
+.battery-now b { font-size: 2rem; font-weight: 600; }
+.battery-chart { margin: 0; }
+.battery-plot { display: flex; gap: var(--s2); }
+.battery-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; color: var(--muted); font-size: 0.75rem; }
+.battery-axis i { font-style: normal; line-height: 1; }
+.battery-plot svg { flex: 1; min-width: 0; height: 140px; overflow: visible; }
+.battery-plot .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.battery-plot .cross { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.battery-plot polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.battery-uses { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.battery-uses caption { text-align: left; color: var(--muted); font-size: 0.82rem; margin-bottom: var(--s2); }
+.battery-uses th, .battery-uses td { text-align: left; padding: 4px var(--s2) 4px 0; border-bottom: 1px solid var(--line); }
+.battery-uses th { color: var(--muted); font-weight: 600; }
