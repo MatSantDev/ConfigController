@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.16.1**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.17.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -67,6 +67,7 @@ Downloads, sem perguntar.
 - Perfil por jogo (aba **Jogos**, só no programa do Windows): ao abrir um `.exe` da lista, grava o perfil
   escolhido no **Perfil 3**, que passa a ser o ativo. O que estiver no Perfil 3 é substituído, e o app
   precisa estar aberto na bandeja. Fechado o jogo, volta o perfil que estava ativo
+- Busca dos jogos instalados pela Steam, Epic e GOG, ou dentro de uma pasta escolhida
 
 Não faz: atualizar firmware, parear receptor, outros modelos de controle, macros
 fora do modo XInput e interface em inglês. Também não liga nem desliga o turbo

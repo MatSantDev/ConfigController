@@ -17,4 +17,5 @@
 .game-pick { flex: 1 1 240px; display: flex; align-items: center; gap: var(--s3); cursor: pointer; }
 .game-empty { margin: 0; padding: var(--s6) var(--s4); text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--r); }
 .game-found { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--surface-2); border-radius: var(--r-lg); }
-.games-add { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: flex-end; }
+/* a lista pode ser longa: o botão de adicionar fica sempre à vista */
+.games-add { position: sticky; bottom: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: flex-end; padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 16px var(--shadow); }

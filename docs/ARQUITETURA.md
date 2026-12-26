@@ -83,6 +83,9 @@ A tela guarda a lista de jogos (`biblioteca-jogos`) e manda só os nomes dos `.e
 (`electron/preload.cjs`). `electron/games.mjs` consulta os processos a cada 5 s e pede a gravação à janela
 aberta ou, sem ela, a uma janela oculta (`?jogo`). Quem grava é `ConfigSession.applyGameProfile`, a única
 escrita que troca o perfil ativo de propósito.
+Fechado o jogo, `restoreSlot` devolve o perfil anterior, se ninguém tiver trocado no botão.
+`electron/scan.mjs` acha os jogos pelos registros de cada loja (Steam, Epic, GOG) ou numa pasta, sem
+varrer o disco; a aba Jogos pede isso por `window.desktop`.
 
 ## Limitações
 
