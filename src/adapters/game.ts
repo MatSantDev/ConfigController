@@ -11,10 +11,12 @@ import { WebHidTransport, isConfigInterface } from './webhid'
 
 export type GameResult =
   | { ok: true; written: boolean; profile: string; game: string }
-  | { ok: false; reason: 'sem-controle' | 'falha'; message: string }
+  | { ok: false; reason: 'sem-controle' | 'depois' | 'falha'; message: string }
 
 export const NO_CONTROLLER: GameResult = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
 export const failed = (text: string): GameResult => ({ ok: false, reason: 'falha', message: text })
+// não deu agora, mas vale tentar de novo
+export const later = (text: string): GameResult => ({ ok: false, reason: 'depois', message: text })
 
 export async function applyGame(session: ConfigSession, exe: string, needsBackup: boolean): Promise<GameResult & { snap?: Snapshot }> {
   const rule = findRule(gameStore.read(), exe)

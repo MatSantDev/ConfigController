@@ -35,11 +35,29 @@ function watcher(results) {
 const off = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
 const done = { ok: true, written: true, profile: 'Fazenda', game: 'b.exe' }
 
-it('controle ligado depois do jogo: tenta de novo e avisa uma vez só', async () => {
+const ticks = async (w, n) => { for (let i = 0; i < n; i++) await w.tick() }
+
+it('controle ligado depois do jogo: tenta de novo com folga e avisa uma vez só', async () => {
   const { w, apply, notify } = watcher([off, off, done])
-  for (let i = 0; i < 4; i++) await w.tick()
+  await ticks(w, 6)
+  expect(apply).toHaveBeenCalledTimes(1)
+  await ticks(w, 14)
   expect(apply.mock.calls).toEqual([['b.exe', true], ['b.exe', true], ['b.exe', true]])
   expect(notify.mock.calls).toEqual([['Perfil por jogo', off.message], ['Perfil "Fazenda" no controle', 'b.exe']])
+})
+
+it('falha de gravação não se repete enquanto o jogo segue aberto', async () => {
+  const { w, apply, notify } = watcher([{ ok: false, reason: 'falha', message: 'x' }])
+  await ticks(w, 20)
+  expect(apply).toHaveBeenCalledTimes(1)
+  expect(notify).toHaveBeenCalledTimes(1)
+})
+
+it('app ocupado: tenta na volta seguinte; sem texto não avisa', async () => {
+  const { w, apply, notify } = watcher([{ ok: false, reason: 'depois', message: '' }, done])
+  await ticks(w, 2)
+  expect(apply).toHaveBeenCalledTimes(2)
+  expect(notify).toHaveBeenCalledTimes(1)
 })
 
 it('depois da primeira gravação não pede outro backup; sem gravar não avisa', async () => {

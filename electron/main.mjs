@@ -135,7 +135,14 @@ function watchGames() {
     // com a janela aberta quem fala com o controle é ela
     apply: (exe, needsBackup) => {
       const script = `window.applyGame?.(${JSON.stringify(exe)}, ${needsBackup}) ?? null`
-      return main ? main.webContents.executeJavaScript(script, true) : tray.runHidden('jogo', script, 60_000)
+      if (!main) return tray.runHidden('jogo', script, 60_000)
+      const win = main
+      // fechada no meio, a chamada pode nunca responder: a vigia ficaria parada para sempre
+      return new Promise((resolve, reject) => {
+        const gone = () => resolve(null)
+        win.once('closed', gone)
+        win.webContents.executeJavaScript(script, true).then(resolve, reject).finally(() => win.off('closed', gone))
+      })
     },
   })
   setInterval(() => void watcher.tick(), GAMES_EVERY_MS)

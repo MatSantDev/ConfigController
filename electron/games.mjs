@@ -16,12 +16,18 @@ export function nextGame(state, running, listed) {
   return { seen, pending: opened ?? (seen.includes(state.pending) ? state.pending : null) }
 }
 
+// voltas de 5 s entre duas tentativas sem controle
+const RETRY_TICKS = 6
+
 export function createGameWatcher({ names, processes, apply, notify }) {
   let state = { seen: [], pending: null }
   let needsBackup = true
   let busy = false
   // jogos cuja falha já foi avisada: a tentativa se repete, o aviso não
   const warned = new Set()
+  // sem controle, cada tentativa abre uma janela oculta: espera um pouco antes da próxima
+  let wait = 0
+  let last = null
 
   async function step() {
     const listed = names()
@@ -33,12 +39,21 @@ export function createGameWatcher({ names, processes, apply, notify }) {
     for (const name of warned) if (!state.seen.includes(name)) warned.delete(name)
     const exe = state.pending
     if (!exe) return
+    if (exe !== last) wait = 0
+    last = exe
+    if (wait > 0) {
+      wait--
+      return
+    }
     const result = await apply(exe, needsBackup)
     // sem resposta: a janela ainda está carregando
     if (!result) return
     if (!result.ok) {
-      if (!warned.has(exe)) notify('Perfil por jogo', result.message)
-      warned.add(exe)
+      if (result.message && !warned.has(exe)) notify('Perfil por jogo', result.message)
+      if (result.message) warned.add(exe)
+      if (result.reason === 'sem-controle') wait = RETRY_TICKS
+      // uma gravação que falhou não se repete sozinha: fechar e abrir o jogo tenta de novo
+      if (result.reason === 'falha') state = { ...state, pending: null }
       return
     }
     warned.delete(exe)

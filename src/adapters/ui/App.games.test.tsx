@@ -49,6 +49,6 @@ it('com edições não gravadas, o perfil do jogo não é aplicado', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Perfil' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'Nome do perfil' }), 'x')
   const before = t.cfg.slice()
-  expect(await window.applyGame!('a.exe', true)).toMatchObject({ ok: false, reason: 'falha', message: 'Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.' })
+  expect(await window.applyGame!('a.exe', true)).toMatchObject({ ok: false, reason: 'depois', message: 'Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.' })
   expect(t.cfg).toEqual(before)
 })

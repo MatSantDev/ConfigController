@@ -8,7 +8,7 @@ import { LeaveMacro } from './LeaveMacro'
 import { Landing } from './app/Landing'
 import { flipTheme } from './app/theme'
 import { useConnection, useGone } from './app/useConnection'
-import { applyGame, failed, NO_CONTROLLER, type GameResult } from '../game'
+import { applyGame, failed, later, NO_CONTROLLER, type GameResult } from '../game'
 import { useRun } from './app/useRun'
 import { useSaving } from './app/useSaving'
 import { useTurbo } from './app/useTurbo'
@@ -131,9 +131,9 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   // com a janela aberta quem fala com o controle é ela: o processo principal pede a gravação por aqui
   async function applyFromTray(exe: string): Promise<GameResult> {
+    if (s.phase === 'busy') return later('')
     if (!session) return NO_CONTROLLER
-    if (unsaved || macroEdited) return failed('Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.')
-    if (s.phase !== 'ready') return failed('O app está ocupado com o controle.')
+    if (unsaved || macroEdited || s.phase !== 'ready') return later('Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.')
     let result: GameResult = failed('Não deu para aplicar o perfil do jogo.')
     await run('Aplicando o perfil do jogo…', async () => {
       const { snap: read, ...out } = await applyGame(session, exe, !connection.backedUp.current)
