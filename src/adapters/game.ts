@@ -1,0 +1,53 @@
+// Aplica o perfil de um jogo cadastrado, a pedido do processo principal: pela sessão da janela aberta ou,
+// com ela fechada, por uma sessão própria numa página oculta.
+import { ConfigSession, type Snapshot } from '../application/config-session'
+import { findRule } from '../domain/games'
+import { DONGLE_PID } from '../hid/diagnose'
+import { GamepadDrain } from './gamepad-drain'
+import { download } from './ui/download'
+import { collectLibraries, gameStore, profileStore } from './ui/library-store'
+import { message } from './ui/app/useRun'
+import { WebHidTransport, isConfigInterface } from './webhid'
+
+export type GameResult =
+  | { ok: true; written: boolean; profile: string; game: string }
+  | { ok: false; reason: 'sem-controle' | 'falha'; message: string }
+
+export const NO_CONTROLLER: GameResult = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
+export const failed = (text: string): GameResult => ({ ok: false, reason: 'falha', message: text })
+
+export async function applyGame(session: ConfigSession, exe: string, needsBackup: boolean): Promise<GameResult & { snap?: Snapshot }> {
+  const rule = findRule(gameStore.read(), exe)
+  if (!rule) return failed(`${exe} não está na lista de jogos.`)
+  const saved = profileStore.read().find((p) => p.name === rule.profile)
+  if (!saved) return failed(`O perfil "${rule.profile}" não está mais na biblioteca.`)
+  try {
+    const { snap, written } = await session.applyGameProfile(saved, async (current) => {
+      if (!needsBackup) return
+      const backup = { ...await session.backup(current.record, current.theme), bibliotecas: collectLibraries() }
+      download('backup-ultimate2-antes-de-gravar.json', JSON.stringify(backup, null, 2))
+    })
+    return { ok: true, written, profile: saved.name, game: rule.name, snap }
+  } catch (e) {
+    return failed(message(e))
+  }
+}
+
+export async function applyGameHidden(exe: string, needsBackup: boolean, nav: Navigator = navigator): Promise<GameResult> {
+  const devices = ((await nav.hid?.getDevices?.()) ?? []).filter(isConfigInterface)
+  // o cabo vale mais que o receptor, que responde mesmo com o controle desligado
+  const device = devices.find((d) => d.productId !== DONGLE_PID) ?? devices[0]
+  if (!device) return NO_CONTROLLER
+  const session = new ConfigSession(new WebHidTransport(device), new GamepadDrain(() => nav.getGamepads()))
+  try {
+    await session.connect()
+  } catch {
+    return NO_CONTROLLER
+  }
+  try {
+    const { snap: _, ...result } = await applyGame(session, exe, needsBackup)
+    return result as GameResult
+  } finally {
+    await session.disconnect().catch(() => {})
+  }
+}

@@ -8,16 +8,19 @@ import { LeaveMacro } from './LeaveMacro'
 import { Landing } from './app/Landing'
 import { flipTheme } from './app/theme'
 import { useConnection, useGone } from './app/useConnection'
+import { applyGame, failed, NO_CONTROLLER, type GameResult } from '../game'
 import { useRun } from './app/useRun'
 import { useSaving } from './app/useSaving'
 import { useTurbo } from './app/useTurbo'
 import { BackupCard } from './Backup'
 import { Editor } from './Editor'
+import { Games } from './Games'
 import { activeProfile, firmware } from './editor/info'
 import { ICONS } from './icons'
 import { Macros } from './Macros'
 import { ManualPage } from './ManualPage'
 import { LivePad } from './Pad'
+import { gameStore } from './library-store'
 import type { Callout, PanelKey } from './pad-geometry'
 import { Review } from './Review'
 import { SavePage } from './SavePage'
@@ -33,8 +36,8 @@ const LAYOUT_KEY = 'layout'
 
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
-type View = 'config' | 'save' | 'test' | 'manual'
-const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'], ['test', 'Teste ao vivo'], ['manual', 'Manual']]
+type View = 'config' | 'save' | 'test' | 'games' | 'manual'
+const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'], ['test', 'Teste ao vivo'], ['games', 'Jogos'], ['manual', 'Manual']]
 
 export function App({ wiring }: { wiring: Wiring }) {
   const mode = useControllerMode()
@@ -122,6 +125,37 @@ export function App({ wiring }: { wiring: Wiring }) {
     return () => removeEventListener('beforeunload', stop)
   }, [unsaved, macroEdited])
 
+  // a bandeja precisa saber quais .exe vigiar
+  const games = gameStore.use()
+  useEffect(() => window.desktop?.setGames(games.map((g) => g.name)), [games])
+
+  // com a janela aberta quem fala com o controle é ela: o processo principal pede a gravação por aqui
+  async function applyFromTray(exe: string): Promise<GameResult> {
+    if (!session) return NO_CONTROLLER
+    if (unsaved || macroEdited) return failed('Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.')
+    if (s.phase !== 'ready') return failed('O app está ocupado com o controle.')
+    let result: GameResult = failed('Não deu para aplicar o perfil do jogo.')
+    await run('Aplicando o perfil do jogo…', async () => {
+      const { snap: read, ...out } = await applyGame(session, exe, !connection.backedUp.current)
+      result = out as GameResult
+      if (out.ok && out.written && read) {
+        connection.backedUp.current = true
+        setMacroTurn((n) => n + 1)
+        dispatch({ type: 'loaded', snap: read, text: `Perfil "${out.profile}" no controle.` })
+      } else if (out.ok) dispatch({ type: 'done', text: `Perfil "${out.profile}" já estava no controle.` })
+      else {
+        // a gravação pode ter parado no meio: mostra o que ficou
+        dispatch({ type: 'loaded', snap: await session.readConfig(), text: '' })
+        dispatch({ type: 'failed', text: out.message })
+      }
+    })
+    return result
+  }
+  useEffect(() => {
+    window.applyGame = applyFromTray
+    return () => void delete window.applyGame
+  })
+
   return (
     <div className="app">
       <a className="skip" href="#conteudo" inert={review}>Pular para o conteúdo</a>
@@ -132,7 +166,7 @@ export function App({ wiring }: { wiring: Wiring }) {
           {mode && <span className="tag" role="status" aria-label="Modo do controle">{mode}</span>}
         </div>
         <nav className="views" aria-label="Seções">
-          {VIEWS.filter(([key]) => key !== 'save' || snap).map(([key, text]) => (
+          {VIEWS.filter(([key]) => (key !== 'save' || snap) && (key !== 'games' || window.desktop)).map(([key, text]) => (
             <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => (key === view ? undefined : guard(() => setView(key)))}>
               {key === 'save' && show && !autoPlan ? `${text} (${'problem' in pending! ? '!' : pending!.count})` : text}
             </button>
@@ -156,7 +190,7 @@ export function App({ wiring }: { wiring: Wiring }) {
       {snap && <TurboWatcher found={turbo} onChange={changeTurbo} />}
 
       <main id="conteudo" className={split && snap && view === 'config' ? 'workbench' : undefined} inert={review}>
-        {view === 'test' ? <TestView dead={playingDead} /> : view === 'manual' ? <ManualPage /> : !snap ? (
+        {view === 'test' ? <TestView dead={playingDead} /> : view === 'games' ? <Games /> : view === 'manual' ? <ManualPage /> : !snap ? (
           <>
             <Landing wiring={wiring} busy={busy} onConnect={connect} />
             {report && (

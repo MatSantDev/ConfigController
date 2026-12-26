@@ -4,4 +4,7 @@ declare const __BUILD_TIME__: string
 interface Window {
   lastBattery?: number | null
   readBattery?: () => Promise<number | null>
+  applyGame?: (exe: string, needsBackup: boolean) => Promise<import('./adapters/game').GameResult>
+  // só no programa do Windows (electron/preload.cjs)
+  desktop?: { setGames(names: string[]): void }
 }
