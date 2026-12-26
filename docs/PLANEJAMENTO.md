@@ -18,7 +18,7 @@ só entra na `main` depois de testada no controle real.
 ## 1. Release com o `.exe`
 
 - Tag `v0.5.0`, o `ConfiguradorUltimate2.exe` anexado e notas em português.
-- O `gh` não está instalado: publicar pela página de releases do GitHub.
+- Publicar pelo `gh release create` ou pela página de releases do GitHub.
 - Avisar nas notas que o arquivo não é assinado (aviso do SmartScreen) e que o
   projeto não é oficial.
 - **Pronto quando:** dá para baixar o `.exe` sem login e ele abre.

@@ -105,17 +105,19 @@ não existir, gere-a (abaixo).
 3. Clique em **Conectar controle** e escolha o 8BitDo na janela. Depois disso o
    app conecta sozinho quando o controle é ligado.
 
+Se não conectar com o arquivo aberto direto (`file://`), use `npm run dev`. Se a
+conexão falhar, a tela mostra um relatório do dispositivo: ele diz o que o
+Windows está entregando ao navegador.
+
 ## Programa de Windows
 
 ```powershell
 npm run dist
 ```
 
-Gera `release/ConfiguradorUltimate2.exe`, que abre com dois cliques, sem
-navegador nem instalação. O app conecta sozinho quando o controle
-está ligado. O
-arquivo não tem assinatura digital, então o Windows pode mostrar um aviso em
-outro PC. Para abrir sem gerar o `.exe`, use `npm run app`.
+Gera em `release/` o instalador e o portátil, que abrem com dois cliques, sem
+navegador. O app conecta sozinho quando o controle está ligado. Para abrir sem
+gerar os `.exe`, use `npm run app`.
 
 O ícone é o `build/icon.svg`; depois de mudá-lo, rode
 `npx electron build/make-icon.mjs`.
@@ -148,17 +150,9 @@ npm run build
 Não copie a pasta `node_modules` entre Linux e Windows: apague-a e rode
 `npm install` de novo.
 
-## Próximos passos
-
-1. Conectar no controle real. Se falhar, a tela mostra um relatório do
-   dispositivo: ele diz o que o Windows está entregando ao navegador.
-2. Seguir a lista de testes no Notion ("Testes: Configurador 8BitDo Ultimate 2").
-3. Conferir se `dist/index.html` aberto como arquivo (`file://`) consegue usar o
-   WebHID. Se não conseguir, use `npm run dev` ou publique a pasta `dist` em um
-   endereço `https`.
-
 ## Documentação
 
 - [Como o código está organizado](docs/ARQUITETURA.md)
+- [Ideias para depois](docs/PLANEJAMENTO.md)
 - [Design original](docs/superpowers/specs/2026-12-25-configurador-ultimate2-design.md)
 - [Protocolo do controle](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux/blob/main/docs/PROTOCOL.md) (projeto de origem)
