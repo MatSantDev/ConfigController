@@ -1,5 +1,6 @@
 // Bibliotecas de perfis e de macros no localStorage, com aviso às telas abertas quando mudam.
 import { useSyncExternalStore } from 'react'
+import { parseGames, serializeGames } from '../../domain/games'
 import { parseLibrary, serializeLibrary, upsert } from '../../domain/library'
 import { parseMacros, serializeMacros } from '../../domain/macro-library'
 
@@ -44,6 +45,7 @@ function createStore<T extends { name: string }>(key: string, parse: (text: stri
 
 export const profileStore = createStore('biblioteca', parseLibrary, serializeLibrary)
 export const macroStore = createStore('biblioteca-macros', parseMacros, serializeMacros)
+export const gameStore = createStore('biblioteca-jogos', parseGames, serializeGames)
 
 // o que vai dentro do arquivo de backup
 export const collectLibraries = () => ({ perfis: profileStore.read(), macros: macroStore.read() })
