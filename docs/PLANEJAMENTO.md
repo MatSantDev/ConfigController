@@ -16,6 +16,9 @@ só entra na `main` depois de testada no controle real.
 | 8 | Suporte a outros controles | G |
 | 9 | Perfil por jogo (feita: 0.16.0) | M |
 | 10 | Iniciar com o Windows (feita: 0.19.0) | P |
+| 11 | Linha do tempo e prévia das macros (feita: 0.20.0) | M |
+| 12 | Teste de reflexo e histórico de drift (feita: 0.20.0) | P |
+| 13 | Diário de jogo com tempo e bateria (feita: 0.20.0) | M |
 
 ## 1. Release com o `.exe`
 

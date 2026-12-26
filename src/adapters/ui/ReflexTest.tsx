@@ -77,8 +77,11 @@ export function ReflexTest({ snapshot, ready }: { snapshot: Snapshot; ready: boo
     const now = average(s.times)
     const best = readRecord()
     if (best !== null && best <= now) return
-    localStorage.setItem(RECORD_KEY, String(now))
     setRecord(now)
+    // sem espaço, o recorde vale só até fechar
+    try {
+      localStorage.setItem(RECORD_KEY, String(now))
+    } catch {}
   }, [s.phase])
 
   return (

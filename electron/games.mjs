@@ -49,7 +49,12 @@ export function createGameWatcher({ names, processes, apply, restore, notify, on
   async function step() {
     const listed = names()
     state = listed.length ? nextGame(state, await processes(), listed) : { seen: [], pending: null }
-    onSeen(state.seen)
+    // o diário nunca pode impedir o perfil do jogo
+    try {
+      onSeen(state.seen)
+    } catch (error) {
+      console.error(error)
+    }
     if (!state.seen.length && back !== null) return giveBack()
     for (const name of warned) if (!state.seen.includes(name)) warned.delete(name)
     const exe = state.pending

@@ -40,6 +40,14 @@ it('5 rodadas mostram a média e guardam o recorde', () => {
   expect(screen.getByRole('button', { name: 'Jogar de novo' })).toBeInTheDocument()
 })
 
+it('sem espaço para guardar o recorde, o resultado aparece mesmo assim', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('cheio') })
+  const view = render(<ReflexTest snapshot={idle} ready />)
+  start()
+  rounds(view, 5)
+  expect(screen.getByText(/^Média: 2\d\d ms/)).toBeInTheDocument()
+})
+
 it('com erro não vale recorde', () => {
   const view = render(<ReflexTest snapshot={idle} ready />)
   start()

@@ -61,6 +61,21 @@ describe('histórico', () => {
     expect(rows()[0]).toContain('zona morta 17')
   }, 10000)
 
+  it('sem espaço para guardar: avisa e mostra o resultado mesmo assim', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('cheio') })
+    await measure(0.08, { left: 0, right: 0 })
+    full.mockRestore()
+    expect(screen.getByText(/Maior desvio parado: 8%/)).toBeInTheDocument()
+    expect(screen.getByText(/não foi possível guardar/i)).toBeInTheDocument()
+  }, 10000)
+
+  it('relógio atrasado depois de medir: o gráfico continua em ordem', () => {
+    const zero = { left: 0, right: 0 }
+    localStorage.setItem('historico-drift', serializeDrift([{ t: Date.UTC(2026, 5, 9, 15), left: 0.03, right: 0, dead: zero }, { t: Date.UTC(2026, 0, 5, 15), left: 0.05, right: 0, dead: zero }]))
+    render(<StickTest snapshot={at(0)} ready dead={null} />)
+    expect(screen.getByText(/^De 05\/01\/26.* a 09\/06\/26/)).toBeInTheDocument()
+  })
+
   it('histórico ilegível: a tela abre e guarda a cópia', () => {
     localStorage.setItem('historico-drift', '{quebrado')
     render(<StickTest snapshot={at(0)} ready dead={null} />)

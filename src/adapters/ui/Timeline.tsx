@@ -14,6 +14,7 @@ const MAX_AUTO = 2
 // perto da beirada, o arrasto rola a linha
 const SCROLL_ZONE = 32
 const SCROLL_BY = 14
+const SCROLL_MS = 30
 
 export type Head = { index: number; offset: number } | null
 
@@ -49,6 +50,7 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
   // o clique que o navegador manda depois de soltar um arrasto
   const skipClick = useRef(false)
   const focusNext = useRef<number | null>(null)
+  const pointerX = useRef(0)
 
   useLayoutEffect(() => {
     const el = box.current!
@@ -97,6 +99,21 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
     return () => window.removeEventListener('keydown', stop)
   }, [drag !== null])
 
+  // segurando o bloco na beirada, a linha rola mesmo com o mouse parado
+  const moving = !!active?.moved
+  useEffect(() => {
+    if (!moving) return
+    const timer = setInterval(() => {
+      const view = box.current!
+      const { left, right } = view.getBoundingClientRect()
+      const before = view.scrollLeft
+      if (pointerX.current > right - SCROLL_ZONE) view.scrollLeft += SCROLL_BY
+      else if (pointerX.current < left + SCROLL_ZONE) view.scrollLeft -= SCROLL_BY
+      if (view.scrollLeft !== before) setDrag((d) => d && at(d, pointerX.current, view))
+    }, SCROLL_MS)
+    return () => clearInterval(timer)
+  }, [moving])
+
   useEffect(() => {
     if (!headRef) return
     headRef.current = (head) => {
@@ -134,22 +151,20 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
 
   function follow(e: PointerEvent<HTMLElement>) {
     if (!active) return
-    const view = box.current!
-    const { left, right } = view.getBoundingClientRect()
-    if (active.moved && right > left) {
-      if (e.clientX > right - SCROLL_ZONE) view.scrollLeft += SCROLL_BY
-      else if (e.clientX < left + SCROLL_ZONE) view.scrollLeft -= SCROLL_BY
-    }
-    const dx = e.clientX - active.startX + view.scrollLeft - active.startScroll
-    setDrag({ ...active, dx, moved: active.moved || Math.abs(dx) >= CLICK_PX })
+    pointerX.current = e.clientX
+    setDrag(at(active, e.clientX, box.current!))
   }
 
-  function drop() {
+  function drop(e: PointerEvent<HTMLElement>) {
     setDrag(null)
     if (drag?.moved) skipClick.current = true
-    if (!active?.moved) return
-    if (active.kind === 'order') reorder(active.index, target(active, base))
-    else resize(active.index, sizeOf(active))
+    if (!active) return
+    // o último movimento pode chegar junto com o soltar, antes de a tela atualizar
+    const end = at(active, e.clientX, box.current!)
+    if (!end.moved) return
+    skipClick.current = true
+    if (end.kind === 'order') reorder(end.index, target(end, base))
+    else resize(end.index, sizeOf(end))
   }
 
   function keys(e: KeyboardEvent, i: number) {
@@ -162,7 +177,7 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
       if (i + by < 0 || i + by >= steps.length) return
       focusNext.current = i + by
       reorder(i, i + by)
-    } else resize(i, by < 0 && steps[i]!.ms <= 10 ? steps[i]!.ms : resized(steps[i]!.ms, by * 10, 1))
+    } else resize(i, resized(steps[i]!.ms, by * 10, 1))
   }
 
   const pointer = (i: number, kind: Drag['kind']) => ({
@@ -188,14 +203,15 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
             const ms = sized[i]!.ms
             const held = active?.moved && active.index === i
             return (
-              <li key={i} style={{ width: blocks[i]!.width, transform: `translateX(${blocks[i]!.x}px)` }} data-open={open === i || undefined} data-held={held || undefined} data-pause={!label.length || undefined}>
+              <li key={i} style={{ width: blocks[i]!.width, transform: `translateX(${blocks[i]!.x}px)` }} data-open={open === i || undefined} data-held={held || undefined} data-pause={!label.length || undefined}
+                // na linha toda: a borda de um bloco estreito também abre o passo
+                onClick={() => {
+                  const skip = skipClick.current
+                  skipClick.current = false
+                  if (!skip) onOpen(open === i ? null : i)
+                }}>
                 <button type="button" aria-expanded={open === i} aria-label={stepLabel(sized[i]!, i)} title={stepLabel(sized[i]!, i)} {...pointer(i, 'order')}
-                  onKeyDown={(e) => keys(e, i)}
-                  onClick={() => {
-                    const skip = skipClick.current
-                    skipClick.current = false
-                    if (!skip) onOpen(open === i ? null : i)
-                  }}>
+                  onKeyDown={(e) => keys(e, i)}>
                   <span className="block-keys">{label.join(' + ') || (blocks[i]!.width < NARROW ? '–' : 'Pausa')}</span>
                   <small>{ms}</small>
                 </button>
@@ -220,6 +236,10 @@ export function Timeline({ steps, setSteps, open, onOpen, capturing, onCapture, 
   )
 }
 
+function at(d: Drag, x: number, view: HTMLElement): Drag {
+  const dx = x - d.startX + view.scrollLeft - d.startScroll
+  return { ...d, dx, moved: d.moved || Math.abs(dx) >= CLICK_PX }
+}
 const target = (d: Drag, base: ReturnType<typeof layout>) => dropIndex(base, d.index, base[d.index]!.x + base[d.index]!.width / 2 + d.dx)
 // o bloco de largura mínima é maior que o tempo dele: a conta parte do tempo, não da largura
 const sizeOf = (d: Drag) => resized(d.steps[d.index]!.ms, d.dx, d.scale)

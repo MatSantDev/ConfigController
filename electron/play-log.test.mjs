@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { addSeen, batteryDrop, createPlayLog } from './play-log.mjs'
@@ -9,7 +9,7 @@ const flat = (level, from, to) => ({ level, from, to })
 describe('addSeen', () => {
   it('voltas seguidas são uma sessão só', () => {
     const log = addSeen(addSeen([], 0, ['a.exe'], []), 5000, ['a.exe'], [])
-    expect(log).toEqual([{ game: 'a.exe', from: 0, to: 5000, drop: null }])
+    expect(log).toEqual([{ game: 'a.exe', from: 0, to: 5000, drop: null, over: 0 }])
   })
 
   it('PC suspenso com o jogo aberto: o tempo dormindo fica de fora', () => {
@@ -22,18 +22,36 @@ describe('addSeen', () => {
     expect(log.map((s) => [s.game, s.to])).toEqual([['a.exe', 5000], ['b.exe', 5000]])
   })
 
-  it('esquece o que passou de um ano', () => {
-    const old = [{ game: 'a.exe', from: 0, to: 1, drop: 3 }]
-    expect(addSeen(old, 366 * 24 * 60 * MIN, ['b.exe'], [])).toHaveLength(1)
+  it('relógio do PC pulando anos não apaga o diário', () => {
+    const old = [{ game: 'a.exe', from: 0, to: 1, drop: null, over: 0 }]
+    expect(addSeen(old, 3000 * 24 * 60 * MIN, ['b.exe'], [])).toHaveLength(2)
+  })
+
+  it('guarda só as 3000 sessões mais novas', () => {
+    const old = Array.from({ length: 3000 }, (_, i) => ({ game: 'a.exe', from: i, to: i, drop: null, over: 0 }))
+    const log = addSeen(old, 60 * MIN, ['b.exe'], [])
+    expect(log).toHaveLength(3000)
+    expect(log.at(-1).game).toBe('b.exe')
+  })
+
+  it('o mesmo .exe cadastrado com outra caixa conta uma vez só', () => {
+    const log = addSeen(addSeen([], 0, ['A.exe', 'a.exe'], []), 5000, ['a.exe'], [])
+    expect(log).toHaveLength(1)
+    expect(log[0].to).toBe(5000)
   })
 })
 
 describe('batteryDrop', () => {
   const runs = [flat(80, 0, 10 * MIN), flat(77, 12 * MIN, 22 * MIN), flat(74, 24 * MIN, 30 * MIN)]
   it('soma as quedas de dentro do jogo', () => {
-    expect(batteryDrop(runs, 0, 30 * MIN)).toBe(6)
+    expect(batteryDrop(runs, 0, 30 * MIN)).toEqual({ drop: 6, over: 30 * MIN })
     // só 17 minutos com leitura dentro do jogo
     expect(batteryDrop(runs, 13 * MIN, 35 * MIN)).toBe(null)
+  })
+  it('controle desligado no meio: a queda de um pedaço não vale pelo jogo todo', () => {
+    // 30 min de leituras em 4 h de jogo: o tempo medido vai junto
+    expect(batteryDrop(runs, 0, 240 * MIN)).toEqual({ drop: 6, over: 30 * MIN })
+    expect(batteryDrop([...runs, flat(70, 90 * MIN, 100 * MIN)], 0, 240 * MIN)).toBe(null)
   })
   it('sem base para dizer: carga no meio, nível parado, poucas leituras ou pouco tempo', () => {
     expect(batteryDrop([...runs, flat(90, 32 * MIN, 40 * MIN)], 0, 40 * MIN)).toBe(null)
@@ -76,6 +94,14 @@ describe('createPlayLog', () => {
     expect(readFileSync(join(dir, 'diario-ilegivel.json'), 'utf8')).toBe('[{"game":')
     log.seen(['a.exe'])
     expect(log.list()).toHaveLength(1)
+  })
+
+  it('arquivo que não abre nem copia nunca é sobrescrito', () => {
+    // uma pasta no lugar da cópia: ler falha e copiar também
+    writeFileSync(join(dir, 'diario.json'), '[{')
+    mkdirSync(join(dir, 'diario-ilegivel.json'))
+    open({ t: 0 }).seen(['a.exe'])
+    expect(readFileSync(join(dir, 'diario.json'), 'utf8')).toBe('[{')
   })
 
   it('disco cheio ou arquivo preso não para a vigia', () => {

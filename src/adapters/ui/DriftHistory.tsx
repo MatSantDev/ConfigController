@@ -15,7 +15,9 @@ export function readDrift(): DriftEntry[] {
     return parseDrift(raw)
   } catch {
     // guarda uma cópia: a próxima medição escreveria por cima
-    localStorage.setItem(`${KEY}-ilegivel`, raw)
+    try {
+      localStorage.setItem(`${KEY}-ilegivel`, raw)
+    } catch {}
     return []
   }
 }
@@ -71,7 +73,8 @@ function Chart({ list }: { list: readonly DriftEntry[] }) {
 export function DriftHistory({ list, onRemove }: { list: readonly DriftEntry[]; onRemove: (entry: DriftEntry) => void }) {
   const [all, setAll] = useState(false)
   if (!list.length) return null
-  const good = list.filter(comparable)
+  // o relógio do PC pode ter voltado entre duas medições
+  const good = list.filter(comparable).sort((a, b) => a.t - b.t)
   const newest = [...list].reverse()
   return (
     <div className="drift-history">

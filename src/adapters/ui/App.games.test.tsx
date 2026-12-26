@@ -96,8 +96,8 @@ it('diário mostra o tempo por jogo, inclusive de quem saiu da lista, e "—" se
   const now = Date.now()
   const HOUR = 3600_000
   desktop({ diary: async () => [
-    { game: 'Celeste.exe', from: now - 3 * HOUR, to: now - HOUR, drop: 10 },
-    { game: 'Antigo.exe', from: now - 10 * 24 * HOUR, to: now - 10 * 24 * HOUR + 25 * 60_000, drop: null },
+    { game: 'Celeste.exe', from: now - 3 * HOUR, to: now - HOUR, drop: 10, over: 2 * HOUR },
+    { game: 'Antigo.exe', from: now - 10 * 24 * HOUR, to: now - 10 * 24 * HOUR + 25 * 60_000, drop: null, over: 0 },
   ] })
   localStorage.setItem('biblioteca-jogos', serializeGames([{ name: 'celeste.exe', profile: 'Fazenda', title: 'Celeste!' }]))
   await games()

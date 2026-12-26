@@ -33,7 +33,8 @@ export function fitScale(steps: readonly Step[], width: number): number {
 
 export function resized(ms: number, dx: number, pxPerMs: number): number {
   if (dx === 0) return ms
-  return Math.min(MAX_MS, Math.max(SNAP, Math.round((ms + dx / pxPerMs) / SNAP) * SNAP))
+  // diminuir nunca aumenta um passo mais curto que 10 ms
+  return Math.min(MAX_MS, Math.max(dx < 0 ? Math.min(ms, SNAP) : SNAP, Math.round((ms + dx / pxPerMs) / SNAP) * SNAP))
 }
 
 // center: onde está o meio do bloco arrastado. Ele passa de um vizinho ao cruzar o meio dele

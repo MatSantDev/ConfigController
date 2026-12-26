@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Step } from '../../domain/macros'
 import { Timeline } from './Timeline'
 
@@ -110,4 +110,32 @@ it('desabilitada ignora arrasto e teclado', () => {
   drag(t.edge(0), 40)
   fireEvent.keyDown(t.block(0), { key: 'ArrowRight', altKey: true })
   expect(t.calls).not.toHaveBeenCalled()
+})
+
+it('um clique na borda abre o passo, e depois de um arrasto dela o Enter funciona de primeira', () => {
+  const t = setup(abc())
+  drag(t.edge(1), 0)
+  expect(t.block(1)).toHaveAttribute('aria-expanded', 'true')
+  drag(t.edge(1), 40)
+  expect(t.block(1)).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(t.block(0))
+  expect(t.block(0)).toHaveAttribute('aria-expanded', 'true')
+})
+
+it('soltar rápido usa a posição de onde soltou', () => {
+  const t = setup([s(50, 'A')])
+  fireEvent.pointerDown(t.edge(0), { clientX: 10, button: 0 })
+  fireEvent.pointerUp(t.edge(0), { clientX: 50 })
+  expect(t.now()[0]!.ms).toBe(90)
+})
+
+it('segurar o bloco parado na beirada continua rolando', async () => {
+  const t = setup(abc())
+  const view = document.querySelector<HTMLElement>('.timeline-view')!
+  view.getBoundingClientRect = () => ({ left: 0, right: 200 }) as DOMRect
+  fireEvent.pointerDown(t.block(0), { clientX: 10, button: 0 })
+  fireEvent.pointerMove(t.block(0), { clientX: 195 })
+  const before = view.scrollLeft
+  await waitFor(() => expect(view.scrollLeft).toBeGreaterThan(before + 30))
+  fireEvent.pointerUp(t.block(0), { clientX: 195 })
 })

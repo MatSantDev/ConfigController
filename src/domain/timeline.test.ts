@@ -13,6 +13,8 @@ it('muda a duração de 10 em 10 ms, dentro do que o controle aceita', () => {
   expect(resized(50, 40, 0.5)).toBe(130)
   expect(resized(50, -500, 1)).toBe(10)
   expect(resized(65530, 100, 1)).toBe(65535)
+  // diminuir nunca aumenta um passo curto
+  expect(resized(4, -30, 1)).toBe(4)
 })
 
 it('sem arrastar, um tempo gravado não é arredondado', () => {

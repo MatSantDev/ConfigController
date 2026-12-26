@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.19.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.20.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -41,7 +41,11 @@ Downloads, sem perguntar.
 - Botão como direção de analógico: ao escolher, o app grava uma macro pronta (usa 1 das 4 do perfil)
 - Biblioteca de macros no PC: salvar com nome, usar em qualquer perfil, exportar e importar
 - Macros (4 por perfil, limite do controle): tocar N vezes ou liga/desliga;
-  gravar jogando, capturar, reordenar e duplicar passos. Cada passo é uma linha que abre ao clicar
+  gravar jogando, capturar, reordenar e duplicar passos
+- **Linha do tempo das macros**: cada passo é um bloco com o tamanho da duração. Arraste o bloco para mudar
+  a ordem e a borda direita para mudar o tempo (no teclado, Alt e Shift + setas). A lista continua disponível
+- **Prévia da macro no desenho**: acende os botões no tempo certo, em velocidade normal, 1/2 ou 1/4, sem
+  enviar nada ao controle
 - Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle, e cópia dos ajustes de um para outro
 - Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar. A tela
@@ -59,6 +63,12 @@ Downloads, sem perguntar.
 - Salvamento automático opcional
 - Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput
 - Teste dos analógicos: drift parado, zona morta sugerida e alcance da volta
+- **Histórico de drift**: cada medição fica guardada com a data. O gráfico só usa as feitas com zona morta 0,
+  porque a zona morta esconde o drift
+- **Teste de reflexo**: 5 rodadas apertando o botão que acende, com média e recorde. O tempo inclui o atraso
+  da tela e do controle
+- **Diário de jogo**, na aba Jogos: tempo por jogo em 7 dias e no total, e bateria gasta por hora quando
+  há leituras suficientes. Só conta com o app na bandeja
 - Aba **Gravar** com a lista do que vai mudar, em português, antes de escrever no
   controle
 - Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste

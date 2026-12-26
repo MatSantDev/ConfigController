@@ -6,6 +6,8 @@ export interface PlaySession {
   to: number
   // % de bateria gasta; null = sem leitura suficiente, ou no cabo
   drop: number | null
+  // ms com leitura de bateria: a queda é só deste tempo
+  over: number
 }
 
 export interface GameSummary {
@@ -29,7 +31,7 @@ export function summarize(sessions: readonly PlaySession[], now: number): GameSu
   const time = (list: readonly PlaySession[], from = -Infinity) => list.reduce((sum, s) => sum + Math.max(0, s.to - Math.max(s.from, from)), 0)
   return [...games.values()].map((list) => {
     const measured = list.filter((s) => s.drop !== null)
-    const hours = time(measured) / HOUR
+    const hours = measured.reduce((sum, s) => sum + s.over, 0) / HOUR
     return {
       game: list[0]!.game,
       total: time(list),

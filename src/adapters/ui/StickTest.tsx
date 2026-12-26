@@ -41,13 +41,19 @@ export function StickTest({ snapshot, ready, dead }: Props) {
   const [rest, setRest] = useState<Sides | null>(null)
   const [touched, setTouched] = useState(false)
   const [log, setLog] = useState(readDrift)
+  const [unsaved, setUnsaved] = useState(false)
   const peak = useRef<Sides>({ left: 0, right: 0 })
   const deadNow = useRef(dead)
   deadNow.current = dead
 
   function keep(list: DriftEntry[]) {
-    writeDrift(list)
-    setLog(list)
+    try {
+      writeDrift(list)
+      setLog(list)
+      setUnsaved(false)
+    } catch {
+      setUnsaved(true)
+    }
   }
 
   useEffect(() => {
@@ -103,6 +109,7 @@ export function StickTest({ snapshot, ready, dead }: Props) {
         <button type="button" onClick={() => { setCircle({ left: emptyCircle(), right: emptyCircle() }); setRest(null); setTouched(false) }}>Limpar</button>
       </div>
       {touched && <p className="warn" role="alert">Um analógico foi mexido durante a medição. Solte os dois e meça de novo: esta não foi guardada.</p>}
+      {unsaved && <p className="warn" role="alert">Não foi possível guardar o histórico neste PC. O resultado acima vale, mas a lista não mudou.</p>}
       <DriftHistory list={log} onRemove={(gone) => keep(readDrift().filter((e) => e.t !== gone.t))} />
     </section>
   )

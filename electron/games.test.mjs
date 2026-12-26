@@ -132,3 +132,11 @@ it('avisa os jogos abertos a cada volta, mesmo com o perfil falhando, e quando t
   await w.tick()
   expect(seen).toEqual([['b.exe'], ['b.exe'], []])
 })
+
+it('erro no diário não impede o perfil do jogo', async () => {
+  const apply = vi.fn(async () => ({ ok: true }))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await ticks(createGameWatcher({ names: () => listed, processes: async () => ['b.exe'], notify: () => {}, onSeen: () => { throw new Error('x') }, apply }), 3)
+  expect(apply).toHaveBeenCalled()
+  vi.restoreAllMocks()
+})

@@ -21,7 +21,10 @@ O `dist` gera só o instalador, com `compression=store` (mais rápido e do mesmo
 
 A aba de macros se ajusta à largura do próprio quadro (container query em
 `styles/macros.css`), então vale para o layout lado a lado, o clássico e a janela
-pequena. `MacroSteps.tsx` mostra um passo aberto por vez.
+pequena. Os passos têm duas vistas sobre a mesma lista: `Timeline.tsx` (blocos; contas em
+`src/domain/timeline.ts`) e `MacroSteps.tsx` (lista). `StepEditor.tsx` é o passo aberto, igual nas duas.
+O arrasto fica só na tela até soltar. A prévia (`MacroPreview.tsx`, regras em `macro-preview.ts`) move o
+marcador da linha do tempo direto no elemento, sem redesenhar os blocos a cada quadro.
 
 A bandeja guarda cada leitura de bateria em `bateria.json` (`electron/battery-history.mjs`): trechos no
 mesmo nível, 30 dias. O controle não diz se está carregando, então subir é carga e descer é uso. A
@@ -90,6 +93,16 @@ escrita que troca o perfil ativo de propósito.
 Fechado o jogo, `restoreSlot` devolve o perfil anterior, se ninguém tiver trocado no botão.
 `electron/scan.mjs` acha os jogos pelos registros de cada loja (Steam, Epic, GOG) ou numa pasta, sem
 varrer o disco; a aba Jogos pede isso por `window.desktop`.
+
+O diário (`electron/play-log.mjs`) aproveita a mesma volta de 5 s e guarda as últimas 3000 sessões em
+`diario.json`. Mais de 2 min sem ver o jogo (PC suspenso, app fechado) abre outra sessão. A bateria vem do histórico da
+bandeja e só vale com 20 min de leituras seguidas, sem carga no meio, e conta só o tempo com leitura. Pelo receptor 2.4G (`6013`) a bandeja não lê
+a bateria, então nesse modo a coluna pode ficar em "—".
+
+## Dados guardados na tela
+
+`historico-drift` (até 200 medições), `reflexo-recorde` e `macro-vista` ficam no `localStorage` deste PC e não
+entram no backup. Um histórico ilegível é copiado para `historico-drift-ilegivel` antes de recomeçar.
 
 ## Limitações
 
