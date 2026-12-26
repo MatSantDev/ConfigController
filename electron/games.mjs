@@ -19,7 +19,7 @@ export function nextGame(state, running, listed) {
 // voltas de 5 s entre duas tentativas sem controle
 const RETRY_TICKS = 6
 
-export function createGameWatcher({ names, processes, apply, restore, notify }) {
+export function createGameWatcher({ names, processes, apply, restore, notify, onSeen = () => {} }) {
   // o perfil que estava ativo antes do primeiro jogo; null = nada a devolver
   let back = null
   let state = { seen: [], pending: null }
@@ -49,6 +49,7 @@ export function createGameWatcher({ names, processes, apply, restore, notify }) 
   async function step() {
     const listed = names()
     state = listed.length ? nextGame(state, await processes(), listed) : { seen: [], pending: null }
+    onSeen(state.seen)
     if (!state.seen.length && back !== null) return giveBack()
     for (const name of warned) if (!state.seen.includes(name)) warned.delete(name)
     const exe = state.pending

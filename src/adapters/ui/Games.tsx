@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { FoundGame } from '../../domain/found-game'
 import type { GameRule } from '../../domain/games'
 import { upsert } from '../../domain/library'
+import { GameDiary } from './GameDiary'
 import { gameStore, profileStore } from './library-store'
 
 const RUNNING_MS = 5000
@@ -119,6 +120,8 @@ export function Games() {
           )
         })}
       </ul>
+
+      <GameDiary games={games} />
 
       {found && (
         <section className="game-found" aria-labelledby="found-title">

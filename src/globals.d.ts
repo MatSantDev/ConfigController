@@ -16,5 +16,6 @@ interface Window {
     icon(path: string): Promise<string | null>
     running(): Promise<string[]>
     battery(): Promise<import('./domain/battery-report').BatteryReport>
+    diary(): Promise<import('./domain/play-log').PlaySession[]>
   }
 }

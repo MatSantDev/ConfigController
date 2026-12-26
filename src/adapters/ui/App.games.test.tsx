@@ -34,7 +34,7 @@ function desktop(extra: Partial<NonNullable<Window['desktop']>> = {}) {
   const setGames = vi.fn()
   window.desktop = {
     setGames, scanStores: async () => [celeste, hades], scanFolder: async () => null, pickExe: async () => null,
-    icon: async () => null, running: async () => [], battery: async () => ({ runs: [], now: { level: null, charging: false, hoursLeft: null }, uses: [] }), ...extra,
+    icon: async () => null, diary: async () => [], running: async () => [], battery: async () => ({ runs: [], now: { level: null, charging: false, hoursLeft: null }, uses: [] }), ...extra,
   }
   return setGames
 }
@@ -90,4 +90,25 @@ it('com edições não gravadas, o perfil do jogo não é aplicado', async () =>
   const before = t.cfg.slice()
   expect(await window.applyGame!('a.exe', true)).toMatchObject({ ok: false, reason: 'depois', message: 'Há alterações não gravadas na tela: o perfil do jogo não foi aplicado.' })
   expect(t.cfg).toEqual(before)
+})
+
+it('diário mostra o tempo por jogo, inclusive de quem saiu da lista, e "—" sem bateria', async () => {
+  const now = Date.now()
+  const HOUR = 3600_000
+  desktop({ diary: async () => [
+    { game: 'Celeste.exe', from: now - 3 * HOUR, to: now - HOUR, drop: 10 },
+    { game: 'Antigo.exe', from: now - 10 * 24 * HOUR, to: now - 10 * 24 * HOUR + 25 * 60_000, drop: null },
+  ] })
+  localStorage.setItem('biblioteca-jogos', serializeGames([{ name: 'celeste.exe', profile: 'Fazenda', title: 'Celeste!' }]))
+  await games()
+  const row = async (name: RegExp) => [...(await screen.findByRole('row', { name })).children].map((c) => c.textContent)
+  expect(await row(/^Celeste!/)).toEqual(['Celeste!', '2 h', '2 h', expect.any(String), '5% por hora'])
+  expect(await row(/^Antigo/)).toEqual(['Antigo', '—', '25 min', expect.any(String), '—'])
+})
+
+it('diário vazio explica quando começa a contar', async () => {
+  desktop()
+  localStorage.setItem('biblioteca-jogos', serializeGames([{ name: 'a.exe', profile: 'Fazenda' }]))
+  await games()
+  expect(await screen.findByText(/Ainda vazio/)).toBeInTheDocument()
 })

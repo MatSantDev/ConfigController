@@ -122,3 +122,13 @@ it('sem controle ao fechar: tenta de novo depois, sem avisar', async () => {
   expect(restore).toHaveBeenCalledTimes(2)
   expect(notify).toHaveBeenCalledTimes(2)
 })
+
+it('avisa os jogos abertos a cada volta, mesmo com o perfil falhando, e quando todos fecham', async () => {
+  const seen = []
+  let running = ['b.exe']
+  const w = createGameWatcher({ names: () => listed, processes: async () => running, notify: () => {}, onSeen: (names) => seen.push(names), apply: async () => { throw new Error('x') } })
+  await ticks(w, 2)
+  running = []
+  await w.tick()
+  expect(seen).toEqual([['b.exe'], ['b.exe'], []])
+})

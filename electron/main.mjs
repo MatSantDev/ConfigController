@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { freePath } from './free-path.mjs'
 import { createGameWatcher, listProcesses } from './games.mjs'
+import { createPlayLog } from './play-log.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { folderGames, manualGame, storeGames } from './scan.mjs'
 import { hiddenStart } from './startup.mjs'
@@ -162,7 +163,11 @@ function watchGames() {
     names = list.filter((name) => typeof name === 'string')
     writeFileSync(file, JSON.stringify(names))
   })
+  const diary = createPlayLog({ file: join(app.getPath('userData'), 'diario.json'), runs: () => tray.battery().runs })
+  ipcMain.handle('diary', () => diary.list())
+  app.on('before-quit', diary.flush)
   const watcher = createGameWatcher({
+    onSeen: diary.seen,
     names: () => names,
     processes: listProcesses,
     notify: (title, content) => tray.notify(title, content),

@@ -19,3 +19,8 @@
 .game-found { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--surface-2); border-radius: var(--r-lg); }
 /* a lista pode ser longa: o botão de adicionar fica sempre à vista */
 .games-add { position: sticky; bottom: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: flex-end; padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 16px var(--shadow); }
+.game-diary { text-align: left; }
+.game-diary h3, .game-diary p { margin: 0; }
+.diary-scroll { overflow-x: auto; }
+.game-diary td, .game-diary th { padding-right: var(--s4); white-space: nowrap; }
+.game-diary td:first-child { white-space: normal; min-width: 120px; }
