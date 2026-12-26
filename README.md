@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.10.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.10.1**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
