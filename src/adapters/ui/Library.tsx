@@ -7,6 +7,13 @@ import { download } from './download'
 import { Switch } from './editor/shared'
 import { profileStore } from './library-store'
 
+// igualdade por conteúdo: a ordem dos campos muda entre o controle e um arquivo importado
+function same(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+}
+
 interface Props {
   // o perfil aberto na tela
   slot: Slot
@@ -22,7 +29,9 @@ interface Props {
 export function LibraryCard({ slot, target, mode, macroCount, readMacros, onApply }: Props) {
   const list = profileStore.use()
   const [withMacros, setWithMacros] = useState(true)
-  const [name, setName] = useState('')
+  // null = acompanha o nome do perfil aberto
+  const [typed, setName] = useState<string | null>(null)
+  const name = typed ?? slot.name
   const [removing, setRemoving] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
 
@@ -41,22 +50,25 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
     const macros = withMacros && macroCount ? await readMacros() : []
     if (!macros) return
     add(serializeLibrary([{ name: name.trim(), mode, slot: rest, ...(macros.length ? { macros } : {}) }]))
-    setName('')
   }
 
   async function pick(file: File | undefined) {
     if (file) add(await file.text())
   }
 
-  const exists = list.some((p) => p.name === name.trim())
+  const { macros: _, ...settings } = slot
+  const entry = list.find((p) => p.name === name.trim())
+  // com macros não dá para afirmar que a cópia está em dia: lê-las exige o controle
+  const upToDate = !!entry && entry.mode === mode && !entry.macros && !(withMacros && macroCount) &&
+    same({ ...entry.slot, name: '' }, { ...settings, name: '' })
   return (
     <section className="card" aria-labelledby="library-title">
       <h3 id="library-title">Biblioteca de perfis</h3>
-      <p className="hint">Guarda os ajustes no PC para usar em qualquer perfil do controle.</p>
+      <p className="hint">Guarda no PC uma cópia deste perfil, para usar em outro ou num jogo. Ela não muda sozinha: depois de ajustar o perfil, atualize a cópia.</p>
       {slot.flag === 'enabled' && (
         <div className="row">
           <input className="text" aria-label="Nome na biblioteca" placeholder="Ex.: Corrida" autoComplete="off" spellCheck={false} maxLength={16} value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="button" disabled={!name.trim()} onClick={() => void save()}>{exists ? 'Substituir' : `Salvar ${target}`}</button>
+          <button type="button" disabled={!name.trim() || upToDate} onClick={() => void save()}>{upToDate ? 'Salvo na biblioteca' : entry ? 'Atualizar na biblioteca' : 'Salvar na biblioteca'}</button>
         </div>
       )}
       {slot.flag === 'enabled' && macroCount > 0 && <Switch label={`Salvar também as macros (${macroCount})`} checked={withMacros} onChange={setWithMacros} />}

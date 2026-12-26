@@ -44,7 +44,7 @@ export function Profile({ slot, edit, state, backup, onDefaults, onCopy, readMac
           <p className="hint">{`Substitui os ajustes do destino, que mantém o nome${macroCount > 0 && withMacros ? '; as macros dele também são trocadas' : ' e as macros dele'}. O tema de LED já vale para os três. Nada é gravado antes da revisão.`}</p>
         </div>
       )}
-      <LibraryCard slot={slot} target={profileLabel(state.profile)} mode={read.gamepad_mode} macroCount={macroCount} readMacros={readMacros} onApply={onApply} />
+      <LibraryCard key={state.profile} slot={slot} target={profileLabel(state.profile)} mode={read.gamepad_mode} macroCount={macroCount} readMacros={readMacros} onApply={onApply} />
       {backup}
       <div className="card">
         <h3>Gravação</h3>

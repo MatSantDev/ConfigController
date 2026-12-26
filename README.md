@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.17.2**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.17.3**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -44,7 +44,8 @@ Downloads, sem perguntar.
   gravar jogando, capturar, reordenar e duplicar passos. Cada passo é uma linha que abre ao clicar
 - Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle, e cópia dos ajustes de um para outro
-- Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar.
+- Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar. A tela
+  avisa quando a cópia salva ficou diferente do perfil, para atualizar.
   Copiar ou salvar um perfil leva as macros junto (dá para desligar)
 - Ícone na bandeja com a bateria e aviso abaixo de 20%. Fechar a janela deixa o app lá, gastando
   pouco (dá para desligar no menu do ícone). Para encerrar, use "Sair"

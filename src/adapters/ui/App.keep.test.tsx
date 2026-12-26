@@ -63,8 +63,9 @@ it('copiar sem as macros mantém as do destino', async () => {
 it('perfil da biblioteca guarda e devolve as macros', async () => {
   const { user, click, inController } = await open()
   await click('Perfil')
+  await user.clear(screen.getByRole('textbox', { name: 'Nome na biblioteca' }))
   await user.type(screen.getByRole('textbox', { name: 'Nome na biblioteca' }), 'Corrida')
-  await click('Salvar Perfil 1')
+  await click('Salvar na biblioteca')
   expect(await screen.findByText('1 macro')).toBeInTheDocument()
   await click('Perfil 2')
   await click('Aplicar Corrida')
