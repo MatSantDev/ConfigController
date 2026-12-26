@@ -9,18 +9,20 @@
   main.workbench {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(400px, 1fr);
-    grid-template-rows: auto auto 1fr;
+    /* as sobras iguais em cima e embaixo centralizam o controle na altura */
+    grid-template-rows: auto 1fr auto auto 1fr;
     column-gap: var(--s4);
     align-content: stretch;
     min-height: 0;
     overflow: auto;
-    max-width: 1560px;
+    /* usa a janela toda: os ajustes encostam no canto */
+    max-width: none;
     padding-top: var(--s3);
     padding-bottom: var(--s3);
   }
   .workbench .pendbar { grid-column: 1 / -1; grid-row: 1; padding: var(--s2) var(--s4); margin-bottom: var(--s2); }
   main.workbench:has(.pendbar) .stage-clip { max-width: max(420px, calc((100vh - 460px) * 620 / 338)); }
-  .workbench .device { grid-column: 1; grid-row: 2; }
+  .workbench .device { grid-column: 1; grid-row: 3; }
   .workbench .device h1 { font-size: 1.35rem; }
   /* em janela baixa o desenho encolhe para as categorias continuarem visíveis */
   .workbench .stage-clip { margin-top: var(--s2); max-width: max(420px, calc((100vh - 390px) * 620 / 338)); }
@@ -28,7 +30,7 @@
   /* corta a folga dos lados para o desenho crescer; as legendas longas quebram em duas linhas */
   .workbench .stage { width: calc(100% * 760 / 620); margin-left: calc(-100% * 70 / 620); }
   .workbench .callout { white-space: normal; width: max-content; max-width: 6em; font-size: 0.72rem; line-height: 1.15; text-align: center; padding: 1px 4px; border-width: 1px; }
-  .workbench .tiles { grid-column: 1; grid-row: 3; align-self: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); width: 100%; margin: var(--s3) auto 0; }
+  .workbench .tiles { grid-column: 1; grid-row: 4; align-self: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); width: 100%; margin: var(--s3) auto 0; }
   .workbench .tile { flex-direction: row; justify-content: center; min-height: 44px; border-radius: var(--r); }
   .workbench .tile .icon { width: 20px; height: 20px; }
   /* contain: a altura dos ajustes não estica a coluna do controle; o que sobra rola aqui */
