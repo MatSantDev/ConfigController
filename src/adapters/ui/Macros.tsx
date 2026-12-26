@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ConfigSession } from '../../application/config-session'
 import type { ConfigRecord } from '../../domain/config-record'
 import { MAX_STEPS, TRIGGERS, XINPUT_MODE, cyclesOf, isPresent, planMacro, triggerName, type MacroDraft, type Step } from '../../domain/macros'
@@ -19,7 +19,8 @@ export interface MacroProps {
   profile: ProfileIndex
   busy: boolean
   unsaved: boolean
-  onSave: (draft: MacroDraft) => void
+  // onWritten: o controle gravou e conferiu
+  onSave: (draft: MacroDraft, onWritten?: () => void) => void
   // avisa quem está em volta que sair daqui perderia a edição
   onDirty: (dirty: boolean) => void
   // pergunta antes, se houver edição por perder
@@ -57,13 +58,16 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   const shown = useRef('')
   // muda quando a tela recebe outra macro: uma leitura atrasada não pode cobrir os passos dela
   const reading = useRef(0)
+  // o que acabou de ser gravado, até a tela receber o registro novo
+  const written = useRef<SavedMacro | null>(null)
 
   const onScreen: SavedMacro = { name: name.trim(), trigger, cycles: play === 'loop' ? 'loop' : cycles, intervalMs: interval, steps }
   const saved = list.find((m) => m.name === onScreen.name)
   const kept = saved !== undefined && sameMacro(saved, onScreen)
   const edited = !kept && !sameMacro({ ...baseline, name: baseline.name.trim() }, onScreen)
-  useEffect(() => onDirty(edited || recording), [edited, recording])
-  useEffect(() => () => onDirty(false), [])
+  // layout: quem está em volta já sabe quando a tela pinta, senão um clique logo depois ainda vê o valor antigo
+  useLayoutEffect(() => onDirty(edited || recording), [edited, recording])
+  useLayoutEffect(() => () => onDirty(false), [])
 
   function show(m: SavedMacro) {
     reading.current++
@@ -81,17 +85,21 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   }
 
   // carrega do controle a macro escolhida
-  useEffect(() => {
+  useLayoutEffect(() => {
     const present = slot.flag === 'enabled' && isPresent(current)
     const head: SavedMacro = present
       ? { name: current.name, trigger: triggerName(current), cycles: cyclesOf(current.cycles_num), intervalMs: current.interval_ms, steps: [] }
       : BLANK
     // o controle foi relido com uma edição aberta (gravou, ou a gravação falhou): a tela fica, só muda a comparação
     const place = `${profile}/${index}`
-    const keep = shown.current === place && edited
+    const sent = written.current
+    written.current = null
+    const keep = shown.current === place && (edited || sent !== null)
     shown.current = place
     if (keep) reading.current++
     else show(head)
+    // gravado e conferido: já não está editada, sem esperar os passos voltarem do controle
+    if (sent) setBaseline(sent)
     if (!present || !xinput) return keep ? setBaseline(head) : undefined
     const turn = reading.current
     session.readMacro(doc, profile, index).then(
@@ -160,7 +168,9 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
       return setProblem((e as Error).message)
     }
     setProblem('')
-    onSave(draft)
+    const sent = onScreen
+    // apagar não passa por aqui: a tela recomeça do que ficou no controle
+    onSave(draft, list.length ? () => { written.current = sent } : undefined)
   }
 
   const keep = () => setProblem(saveToLibrary(onScreen) ?? '')

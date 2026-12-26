@@ -78,8 +78,12 @@ export function useSaving({ session, s, dispatch, run, backedUp }: Params) {
       }
     })
 
-  const saveMacro = (draft: MacroDraft) => writeNow('Gravando a macro… não desligue.', draft.steps.length ? 'Macro gravada e conferida.' : 'Macro apagada.',
-    async (sess, current) => ({ record: await sess.saveMacro(current.record, draft), theme: current.theme }))
+  const saveMacro = (draft: MacroDraft, onWritten?: () => void) => writeNow('Gravando a macro… não desligue.', draft.steps.length ? 'Macro gravada e conferida.' : 'Macro apagada.',
+    async (sess, current) => {
+      const record = await sess.saveMacro(current.record, draft)
+      onWritten?.()
+      return { record, theme: current.theme }
+    })
 
   const restore = (backup: Backup) => writeNow('Restaurando… não desligue.', 'Backup restaurado e conferido.',
     (sess, current) => sess.restore(current.record, backup))

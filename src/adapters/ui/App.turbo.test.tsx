@@ -7,12 +7,19 @@ import type { Wiring } from './wiring'
 import { decode, encode } from '../../domain/record'
 
 const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
-const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)))
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 let down = false
 const pad = () => ({ id: '2dc8', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0 && down, value: 0 })) })
 
-afterEach(() => void Reflect.deleteProperty(navigator, 'getGamepads'))
+// relógio de mentira para o turbo: os apertos se contam por tempo, e com o real uma máquina carregada
+// esticava cada ciclo até não caberem os 8 apertos no mesmo segundo. O setTimeout segue real para a Testing Library.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'clearInterval'] }))
+afterEach(() => {
+  vi.useRealTimers()
+  down = false
+  Reflect.deleteProperty(navigator, 'getGamepads')
+})
 
 it('botão em turbo fica marcado na lista até ser segurado sem repetir', async () => {
   Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad()] })
@@ -42,7 +49,7 @@ it('botão em turbo fica marcado na lista até ser segurado sem repetir', async 
   for (let i = 0; i < 14; i++) await wait(100)
   expect(screen.queryByText('Turbo ligado em A')).toBeNull()
   down = false
-}, 15000)
+})
 
 it('dois botões mandam A: pergunta qual foi e marca só o escolhido', async () => {
   Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad()] })
@@ -67,4 +74,4 @@ it('dois botões mandam A: pergunta qual foi e marca só o escolhido', async () 
   await user.click(screen.getByRole('button', { name: 'Foi o R4' }))
   expect(screen.getByText('Turbo ligado em R4')).toBeInTheDocument()
   expect(screen.queryByText('Turbo ligado em A')).toBeNull()
-}, 15000)
+})

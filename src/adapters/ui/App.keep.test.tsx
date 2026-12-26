@@ -1,5 +1,5 @@
 // Nada se perde: macros vão com o perfil, bibliotecas vão com o backup e macro editada avisa ao sair.
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfigSession } from '../../application/config-session'
 import { defaultSlot } from '../../domain/record'
@@ -11,7 +11,10 @@ const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
 const still: [number, number] = [127, 127]
 const macro = (slot: 0 | 1, index: number, name: string, trigger: string, button: string) =>
   ({ slot, index, name, trigger, cycles: 1, intervalMs: 0, steps: [{ ms: 50, buttons: [button], ls: still, rs: still }] })
-afterEach(() => localStorage.clear())
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
 
 // Perfil 1 com "Pulo" em PR; Perfil 2 com "Velha" no mesmo botão e "Outra" em PL
 async function open() {
@@ -119,10 +122,29 @@ it('macro editada pergunta antes de sair, e gravada não pergunta mais', async (
   }
   await click('Gravar no controle')
   await screen.findByText('Macro gravada e conferida.')
-  await waitFor(async () => {
-    await user.click(screen.getByRole('radio', { name: '3 · vazia' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('radio', { name: '3 · vazia' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText('Passos (0 de 200)')).toBeInTheDocument()
+})
+
+it('macro gravada não pergunta nem enquanto os passos ainda estão sendo relidos', async () => {
+  const { user, click } = await open()
+  await click('Macros')
+  await screen.findByText('Passos (1 de 200)')
+  await click('Adicionar passo')
+  // no controle de verdade a releitura demora: a de depois da gravação aqui não termina nunca.
+  // Só ela: o backup de antes da gravação também lê as macros
+  const save = ConfigSession.prototype.saveMacro
+  vi.spyOn(ConfigSession.prototype, 'saveMacro').mockImplementation(async function (this: ConfigSession, base, draft) {
+    const record = await save.call(this, base, draft)
+    vi.spyOn(ConfigSession.prototype, 'readMacro').mockReturnValue(new Promise(() => {}))
+    return record
   })
+  await click('Gravar no controle')
+  await screen.findByText('Macro gravada e conferida.')
+  expect(screen.getByText('Passos (2 de 200)')).toBeInTheDocument()
+  await user.click(screen.getByRole('radio', { name: '3 · vazia' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByText('Passos (0 de 200)')).toBeInTheDocument()
 })
 
