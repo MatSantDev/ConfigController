@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24.15"
   },
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Configurador do controle 8BitDo Ultimate 2",
   "author": "ConfigController",
   "main": "electron/main.mjs",

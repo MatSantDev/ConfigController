@@ -77,6 +77,13 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
   conferir e só então gravar o registro.
 - Sem atualização de firmware nem pareamento de receptor.
 
+## Perfil por jogo
+
+A tela guarda a lista de jogos (`biblioteca-jogos`) e manda só os nomes dos `.exe` ao processo principal
+(`electron/preload.cjs`). `electron/games.mjs` consulta os processos a cada 5 s e pede a gravação à janela
+aberta ou, sem ela, a uma janela oculta (`?jogo`). Quem grava é `ConfigSession.applyGameProfile`, a única
+escrita que troca o perfil ativo de propósito.
+
 ## Limitações
 
 - Direções de analógico em botões (`0x080000xx`): os códigos vêm da tabela do app

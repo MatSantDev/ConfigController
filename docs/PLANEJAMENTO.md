@@ -14,6 +14,7 @@ só entra na `main` depois de testada no controle real.
 | 6 | Dividir os arquivos grandes (feita) | M |
 | 7 | Instalador com atualização automática (feita) | M |
 | 8 | Suporte a outros controles | G |
+| 9 | Perfil por jogo (feita: 0.16.0) | M |
 
 ## 1. Release com o `.exe`
 
