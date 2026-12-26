@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.18.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.19.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -52,6 +52,7 @@ Downloads, sem perguntar.
   completa. O controle só informa a porcentagem, e o registro depende do app aberto na bandeja
 - Ícone na bandeja com a bateria e aviso abaixo de 20%. Fechar a janela deixa o app lá, gastando
   pouco (dá para desligar no menu do ícone). Para encerrar, use "Sair"
+- **Iniciar com o Windows**, no menu do ícone da bandeja (vem desligado): abre no login sem mostrar a janela
 - Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`). O `.json` traz também as
   bibliotecas; ao restaurar, só entram os itens que faltam neste PC
 - Aviso antes de sair de uma macro editada e não gravada

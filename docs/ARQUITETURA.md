@@ -27,6 +27,9 @@ A bandeja guarda cada leitura de bateria em `bateria.json` (`electron/battery-hi
 mesmo nível, 30 dias. O controle não diz se está carregando, então subir é carga e descer é uso. A
 estimativa usa o ritmo do último uso longo o bastante; a tela pede tudo por `window.desktop.battery`.
 
+"Iniciar com o Windows" (`electron/startup.mjs`) usa a lista de inicialização do usuário e abre o app com
+`--na-bandeja`, sem janela. O desinstalador apaga a entrada (`build/installer.nsh`).
+
 `index.html` (raiz) é o molde do Vite; `dist/index.html` é o app gerado.
 
 Os testes ficam ao lado de cada arquivo (`*.test.ts`).

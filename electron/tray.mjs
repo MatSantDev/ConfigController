@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { batteryLabel, lowWarning } from './battery.mjs'
 import { addReading, estimate, fullWarning, uses } from './battery-history.mjs'
+import { setStartup, startsWithWindows } from './startup.mjs'
 
 const OPEN_EVERY_MS = 30_000
 const CLOSED_EVERY_MS = 5 * 60_000
@@ -50,6 +51,15 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
           if (!keep && !mainWindow()) app.quit()
         },
       },
+      // fora do instalado, a entrada apontaria para o electron.exe do projeto
+      ...(app.isPackaged ? [{
+        label: 'Iniciar com o Windows', type: 'checkbox', checked: startsWithWindows(app),
+        click: (item) => {
+          setStartup(app, item.checked)
+          // mostra o que o Windows aceitou de verdade
+          render()
+        },
+      }] : []),
       ...updates(),
       { label: 'Sair', click: () => app.quit() },
     ]))

@@ -6,6 +6,7 @@ import { freePath } from './free-path.mjs'
 import { createGameWatcher, listProcesses } from './games.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { folderGames, manualGame, storeGames } from './scan.mjs'
+import { hiddenStart } from './startup.mjs'
 import { createTray } from './tray.mjs'
 import { createUpdater, updateLabel } from './update.mjs'
 
@@ -40,7 +41,8 @@ function updateItems() {
   }]
 }
 
-// o mesmo acesso ao controle vale para a janela e para a leitura oculta da bateria
+// o mesmo acesso ao controle e o mesmo backup valem para a janela e para as ocultas (bateria e perfil do jogo),
+// que podem ser as primeiras quando o app inicia com o Windows
 function allowController({ webContents: { session } }) {
   session.removeAllListeners('select-hid-device')
   session.on('select-hid-device', (event, details, callback) => {
@@ -49,6 +51,13 @@ function allowController({ webContents: { session } }) {
   })
   session.setPermissionCheckHandler((_wc, permission) => permission === 'hid')
   session.setDevicePermissionHandler(({ deviceType, device }) => deviceType === 'hid' && device.vendorId === VID)
+  // a sessão é uma só para todas as janelas: sem limpar, cada reabertura somaria outro ouvinte
+  session.removeAllListeners('will-download')
+  // o backup automático vai direto para Downloads: com a janela "salvar como" daria para cancelar e gravar sem cópia
+  session.on('will-download', (_event, item) => {
+    const name = item.getFilename()
+    if (name.includes('antes-de-gravar')) item.setSavePath(freePath(join(app.getPath('downloads'), name), existsSync))
+  })
 }
 
 async function openWindow() {
@@ -82,15 +91,6 @@ function createWindow() {
     if (installing) updater.install()
     else if (tray.keeps()) tray.windowClosed()
     else app.quit()
-  })
-  const { session } = win.webContents
-
-  // a sessão é uma só para todas as janelas: sem limpar, cada reabertura somaria outro ouvinte
-  session.removeAllListeners('will-download')
-  // o backup automático vai direto para Downloads: com a janela "salvar como" daria para cancelar e gravar sem cópia
-  session.on('will-download', (_event, item) => {
-    const name = item.getFilename()
-    if (name.includes('antes-de-gravar')) item.setSavePath(freePath(join(app.getPath('downloads'), name), existsSync))
   })
 
   // sem isto o Electron cancela o fechamento em silêncio quando há alterações não gravadas
@@ -177,8 +177,8 @@ app.disableHardwareAcceleration()
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => {
-    if (app.isReady()) openWindow()
+  app.on('second-instance', (_event, argv) => {
+    if (app.isReady() && !hiddenStart(argv)) openWindow()
   })
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
@@ -187,7 +187,7 @@ else {
       updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content) })
       tray.render()
     }
-    createWindow()
+    if (!hiddenStart(process.argv)) createWindow()
     watchGames()
     answerGamesTab()
     ipcMain.handle('battery', () => tray.battery())
