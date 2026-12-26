@@ -116,6 +116,18 @@ function createWindow() {
   win.loadFile(page)
 }
 
+// com a janela aberta quem fala com o controle é ela
+function ask(script) {
+  if (!main) return tray.runHidden('jogo', script, 60_000)
+  const win = main
+  // fechada no meio, a chamada pode nunca responder: a vigia ficaria parada para sempre
+  return new Promise((resolve, reject) => {
+    const gone = () => resolve(null)
+    win.once('closed', gone)
+    win.webContents.executeJavaScript(script, true).then(resolve, reject).finally(() => win.off('closed', gone))
+  })
+}
+
 // os nomes vêm da tela; guardados aqui para continuar vigiando com a janela fechada
 function watchGames() {
   const file = join(app.getPath('userData'), 'jogos.json')
@@ -132,18 +144,8 @@ function watchGames() {
     names: () => names,
     processes: listProcesses,
     notify: (title, content) => tray.notify(title, content),
-    // com a janela aberta quem fala com o controle é ela
-    apply: (exe, needsBackup) => {
-      const script = `window.applyGame?.(${JSON.stringify(exe)}, ${needsBackup}) ?? null`
-      if (!main) return tray.runHidden('jogo', script, 60_000)
-      const win = main
-      // fechada no meio, a chamada pode nunca responder: a vigia ficaria parada para sempre
-      return new Promise((resolve, reject) => {
-        const gone = () => resolve(null)
-        win.once('closed', gone)
-        win.webContents.executeJavaScript(script, true).then(resolve, reject).finally(() => win.off('closed', gone))
-      })
-    },
+    apply: (exe, needsBackup) => ask(`window.applyGame?.(${JSON.stringify(exe)}, ${needsBackup}) ?? null`),
+    restore: (slot) => ask(`window.restoreProfile?.(${Number(slot)}) ?? null`),
   })
   setInterval(() => void watcher.tick(), GAMES_EVERY_MS)
 }

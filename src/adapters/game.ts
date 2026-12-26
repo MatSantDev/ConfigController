@@ -10,13 +10,18 @@ import { message } from './ui/app/useRun'
 import { WebHidTransport, isConfigInterface } from './webhid'
 
 export type GameResult =
-  | { ok: true; written: boolean; profile: string; game: string }
-  | { ok: false; reason: 'sem-controle' | 'depois' | 'falha'; message: string }
+  | { ok: true; written: boolean; profile: string; game: string; previous: number }
 
-export const NO_CONTROLLER: GameResult = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
-export const failed = (text: string): GameResult => ({ ok: false, reason: 'falha', message: text })
+export type GameFailure = { ok: false; reason: 'sem-controle' | 'depois' | 'falha'; message: string }
+
+export type RestoreResult =
+  | { ok: true; written: boolean }
+  | GameFailure
+
+export const NO_CONTROLLER: GameFailure = { ok: false, reason: 'sem-controle', message: 'Ligue o controle para usar o perfil do jogo.' }
+export const failed = (text: string): GameFailure => ({ ok: false, reason: 'falha', message: text })
 // não deu agora, mas vale tentar de novo
-export const later = (text: string): GameResult => ({ ok: false, reason: 'depois', message: text })
+export const later = (text: string): GameFailure => ({ ok: false, reason: 'depois', message: text })
 
 export async function applyGame(session: ConfigSession, exe: string, needsBackup: boolean): Promise<GameResult & { snap?: Snapshot }> {
   const rule = findRule(gameStore.read(), exe)
@@ -24,18 +29,28 @@ export async function applyGame(session: ConfigSession, exe: string, needsBackup
   const saved = profileStore.read().find((p) => p.name === rule.profile)
   if (!saved) return failed(`O perfil "${rule.profile}" não está mais na biblioteca.`)
   try {
-    const { snap, written } = await session.applyGameProfile(saved, async (current) => {
+    const { snap, written, previous } = await session.applyGameProfile(saved, async (current) => {
       if (!needsBackup) return
       const backup = { ...await session.backup(current.record, current.theme), bibliotecas: collectLibraries() }
       download('backup-ultimate2-antes-de-gravar.json', JSON.stringify(backup, null, 2))
     })
-    return { ok: true, written, profile: saved.name, game: rule.name, snap }
+    return { ok: true, written, previous, profile: saved.name, game: rule.name, snap }
   } catch (e) {
     return failed(message(e))
   }
 }
 
-export async function applyGameHidden(exe: string, needsBackup: boolean, nav: Navigator = navigator): Promise<GameResult> {
+// fechado o jogo, volta ao perfil que estava ativo
+export async function restoreGame(session: ConfigSession, slot: number): Promise<RestoreResult | GameFailure> {
+  try {
+    return { ok: true, written: await session.restoreSlot(slot) }
+  } catch (e) {
+    return failed(message(e))
+  }
+}
+
+// sessão própria, só enquanto dura o pedido
+async function hidden<T>(nav: Navigator, job: (session: ConfigSession) => Promise<T>): Promise<T | GameFailure> {
   const devices = ((await nav.hid?.getDevices?.()) ?? []).filter(isConfigInterface)
   // o cabo vale mais que o receptor, que responde mesmo com o controle desligado
   const device = devices.find((d) => d.productId !== DONGLE_PID) ?? devices[0]
@@ -47,9 +62,16 @@ export async function applyGameHidden(exe: string, needsBackup: boolean, nav: Na
     return NO_CONTROLLER
   }
   try {
-    const { snap: _, ...result } = await applyGame(session, exe, needsBackup)
-    return result as GameResult
+    return await job(session)
   } finally {
     await session.disconnect().catch(() => {})
   }
 }
+
+export const applyGameHidden = (exe: string, needsBackup: boolean, nav: Navigator = navigator) =>
+  hidden(nav, async (session) => {
+    const { snap: _, ...result } = await applyGame(session, exe, needsBackup)
+    return result as GameResult
+  })
+
+export const restoreGameHidden = (slot: number, nav: Navigator = navigator) => hidden(nav, (session) => restoreGame(session, slot))

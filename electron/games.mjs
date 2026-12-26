@@ -19,7 +19,9 @@ export function nextGame(state, running, listed) {
 // voltas de 5 s entre duas tentativas sem controle
 const RETRY_TICKS = 6
 
-export function createGameWatcher({ names, processes, apply, notify }) {
+export function createGameWatcher({ names, processes, apply, restore, notify }) {
+  // o perfil que estava ativo antes do primeiro jogo; null = nada a devolver
+  let back = null
   let state = { seen: [], pending: null }
   let needsBackup = true
   let busy = false
@@ -29,13 +31,25 @@ export function createGameWatcher({ names, processes, apply, notify }) {
   let wait = 0
   let last = null
 
-  async function step() {
-    const listed = names()
-    if (!listed.length) {
-      state = { seen: [], pending: null }
+  async function giveBack() {
+    if (wait > 0) {
+      wait--
       return
     }
-    state = nextGame(state, await processes(), listed)
+    const result = await restore(back)
+    if (!result) return
+    if (!result.ok) {
+      if (result.reason === 'sem-controle') wait = RETRY_TICKS
+      if (result.reason !== 'falha') return
+      notify('Perfil por jogo', result.message)
+    } else if (result.written) notify('Jogo fechado', 'O controle voltou ao perfil anterior.')
+    back = null
+  }
+
+  async function step() {
+    const listed = names()
+    state = listed.length ? nextGame(state, await processes(), listed) : { seen: [], pending: null }
+    if (!state.seen.length && back !== null) return giveBack()
     for (const name of warned) if (!state.seen.includes(name)) warned.delete(name)
     const exe = state.pending
     if (!exe) return
@@ -60,6 +74,8 @@ export function createGameWatcher({ names, processes, apply, notify }) {
     if (state.pending === exe) state = { ...state, pending: null }
     if (!result.written) return
     needsBackup = false
+    // 2 = o próprio perfil dos jogos: não há para onde voltar
+    if (result.previous !== 2) back ??= result.previous ?? null
     notify(`Perfil "${result.profile}" no controle`, result.game)
   }
 

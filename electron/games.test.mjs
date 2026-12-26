@@ -83,3 +83,42 @@ it('janela ainda carregando: tenta de novo sem avisar', async () => {
   expect(apply).toHaveBeenCalledTimes(2)
   expect(notify).toHaveBeenCalledTimes(1)
 })
+
+function session(results) {
+  const apply = vi.fn(async () => ({ ...done, previous: 0 }))
+  const restore = vi.fn(async () => results.shift() ?? { ok: true, written: true })
+  const notify = vi.fn()
+  let running = ['b.exe']
+  const w = createGameWatcher({ names: () => listed, processes: async () => running, apply, restore, notify })
+  return { w, apply, restore, notify, run: (list) => { running = list } }
+}
+
+it('fechou o jogo: volta ao perfil anterior uma vez', async () => {
+  const { w, restore, notify, run } = session([])
+  await ticks(w, 2)
+  expect(restore).not.toHaveBeenCalled()
+  run([])
+  await ticks(w, 3)
+  expect(restore.mock.calls).toEqual([[0]])
+  expect(notify).toHaveBeenLastCalledWith('Jogo fechado', 'O controle voltou ao perfil anterior.')
+})
+
+it('trocando de um jogo para outro, volta ao perfil de antes dos dois', async () => {
+  const { w, apply, restore, run } = session([])
+  await w.tick()
+  apply.mockResolvedValueOnce({ ...done, previous: 2 })
+  run(['b.exe', 'Stardew Valley.exe'])
+  await w.tick()
+  run([])
+  await w.tick()
+  expect(restore.mock.calls).toEqual([[0]])
+})
+
+it('sem controle ao fechar: tenta de novo depois, sem avisar', async () => {
+  const { w, restore, notify, run } = session([off])
+  await w.tick()
+  run([])
+  await ticks(w, 10)
+  expect(restore).toHaveBeenCalledTimes(2)
+  expect(notify).toHaveBeenCalledTimes(2)
+})

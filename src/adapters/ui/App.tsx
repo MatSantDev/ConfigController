@@ -8,7 +8,7 @@ import { LeaveMacro } from './LeaveMacro'
 import { Landing } from './app/Landing'
 import { flipTheme } from './app/theme'
 import { useConnection, useGone } from './app/useConnection'
-import { applyGame, failed, later, NO_CONTROLLER, type GameResult } from '../game'
+import { applyGame, failed, later, NO_CONTROLLER, restoreGame, type GameResult } from '../game'
 import { useRun } from './app/useRun'
 import { useSaving } from './app/useSaving'
 import { useTurbo } from './app/useTurbo'
@@ -153,7 +153,12 @@ export function App({ wiring }: { wiring: Wiring }) {
   }
   useEffect(() => {
     window.applyGame = applyFromTray
-    return () => void delete window.applyGame
+    // só o perfil ativo muda: não mexe nas edições, então não precisa ocupar a tela
+    window.restoreProfile = async (slot) => (s.phase === 'busy' ? later('') : session ? restoreGame(session, slot) : NO_CONTROLLER)
+    return () => {
+      delete window.applyGame
+      delete window.restoreProfile
+    }
   })
 
   return (

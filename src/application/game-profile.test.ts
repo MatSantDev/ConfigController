@@ -72,3 +72,27 @@ describe('perfil do jogo', () => {
     expect(writes(t)).toBe(0)
   })
 })
+
+describe('volta ao perfil anterior', () => {
+  const before = async () => {}
+
+  it('diz qual era o ativo e volta para ele', async () => {
+    const { session, saved } = await connected()
+    const { previous } = await session.applyGameProfile(saved('Fazenda'), before)
+    expect(previous).toBe(0)
+    expect(await session.restoreSlot(previous)).toBe(true)
+    const doc = (await session.readConfig()).record.toDoc()
+    expect(doc.cur_slot).toBe(0)
+    expect(doc.slots[2].name).toBe('Fazenda')
+  })
+
+  it('perfil trocado no botão durante o jogo: fica o escolhido', async () => {
+    const { t, session, saved } = await connected()
+    await session.applyGameProfile(saved('Fazenda'), before)
+    t.cfg[18] = 1
+    t.pending[18] = 1
+    const count = writes(t)
+    expect(await session.restoreSlot(0)).toBe(false)
+    expect(writes(t)).toBe(count)
+  })
+})

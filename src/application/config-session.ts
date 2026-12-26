@@ -228,10 +228,12 @@ export class ConfigSession {
 
   // Deixa o Perfil 3 igual ao perfil salvo e ativo. beforeWrite (o backup) só é chamado se houver o que
   // gravar, e fora da fila: ele mesmo usa o canal.
-  async applyGameProfile(saved: SavedProfile, beforeWrite: (current: Snapshot) => Promise<void>): Promise<{ snap: Snapshot; written: boolean }> {
+  async applyGameProfile(saved: SavedProfile, beforeWrite: (current: Snapshot) => Promise<void>): Promise<{ snap: Snapshot; written: boolean; previous: number }> {
+    let previous = 0
     const plan = await this.exclusive(async () => {
       const snap = await this.readConfigNow()
       const current = snap.record.toDoc()
+      previous = current.cur_slot
       if (saved.mode !== current.gamepad_mode) {
         throw new Error(`O perfil "${saved.name}" foi salvo no modo ${gamepadModeName(saved.mode)}: mude o modo do controle para usar.`)
       }
@@ -245,7 +247,7 @@ export class ConfigSession {
       const macros = sets.length && signature(have) !== signature(sets[0]!.macros) ? sets : []
       return { snap, next, changed: changed.length > 0, macros }
     })
-    if (!plan.changed && !plan.macros.length) return { snap: plan.snap, written: false }
+    if (!plan.changed && !plan.macros.length) return { snap: plan.snap, written: false, previous }
     await beforeWrite(plan.snap)
     const record = await this.exclusive(async () => {
       let record = plan.snap.record
@@ -258,7 +260,21 @@ export class ConfigSession {
       }
       return this.replaceMacros(record, plan.macros)
     })
-    return { snap: { ...plan.snap, record }, written: true }
+    return { snap: { ...plan.snap, record }, written: true, previous }
+  }
+
+  // Volta o perfil ativo depois de um jogo. Se ele já não for o dos jogos, foi trocado no botão: fica.
+  restoreSlot(slot: number): Promise<boolean> {
+    return this.exclusive(async () => {
+      const { record } = await this.readConfigNow()
+      const doc = record.toDoc()
+      if (doc.cur_slot !== GAME_SLOT || slot === GAME_SLOT) return false
+      doc.cur_slot = slot
+      const { next } = record.withChanges(doc)
+      await this.link.writeConfig(next.toBytes())
+      if (!ConfigRecord.fromBytes(await this.link.readConfig()).equals(next)) throw new VerifyError('Conferência falhou: o controle devolveu outra configuração.')
+      return true
+    })
   }
 
   // as macros de um perfil, com os passos; fora do XInput eles não são lidos

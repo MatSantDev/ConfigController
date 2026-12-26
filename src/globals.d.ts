@@ -5,6 +5,7 @@ interface Window {
   lastBattery?: number | null
   readBattery?: () => Promise<number | null>
   applyGame?: (exe: string, needsBackup: boolean) => Promise<import('./adapters/game').GameResult>
+  restoreProfile?: (slot: number) => Promise<import('./adapters/game').RestoreResult | import('./adapters/game').GameFailure>
   // só no programa do Windows (electron/preload.cjs)
   desktop?: { setGames(names: string[]): void }
 }
