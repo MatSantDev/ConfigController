@@ -4,6 +4,11 @@ import type { ConfigDoc } from '../../domain/types'
 import { describeChange } from './change-text'
 import { themeLabel } from './editor/info'
 import { ICONS } from './icons'
+import { functionName } from './names'
+import { isPresent, triggerName } from '../../domain/macros'
+import { profileLabel } from '../../domain/values'
+
+const names = (macros: { name: string; trigger: string }[]) => macros.map((m) => m.name || functionName(m.trigger)).join(', ') || 'nenhuma'
 
 const at = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))
 
@@ -30,6 +35,10 @@ export function Changes({ plan, doc, theme }: Pick<Props, 'plan' | 'doc' | 'them
   return (
     <ul className="changes">
       {plan.changed.map((p) => <Change key={p} {...describeChange(p, at(before, p), at(doc, p))} />)}
+      {plan.macros.map(({ slot, macros }) => (
+        <Change key={`macros-${slot}`} what={`Macros do ${profileLabel(slot)}`}
+          before={names(before.slots[slot].flag === 'enabled' ? before.slots[slot].macros.records.filter(isPresent).map((m) => ({ name: m.name, trigger: triggerName(m) })) : [])} after={names(macros)} />
+      ))}
       {plan.theme !== null && <Change what="Tema de LED" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
     </ul>
   )

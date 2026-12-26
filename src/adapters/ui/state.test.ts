@@ -42,7 +42,7 @@ describe('reducer', () => {
     s = reducer(s, { type: 'edit', fn: (d) => void (d.slots[0].name = 'X') })
     s = reducer(s, { type: 'discard' })
     expect([s.theme, s.doc?.slots[0].name, s.status?.text]).toEqual([2, 'Demo', 'Edições descartadas.'])
-    const plan = { base: snap.record, next: snap.record, changed: ['x'], theme: null }
+    const plan = { base: snap.record, next: snap.record, changed: ['x'], theme: null, macros: [] }
     s = reducer(s, { type: 'review', plan })
     expect([s.phase, s.plan]).toEqual(['review', plan])
     s = reducer(s, { type: 'cancel' })

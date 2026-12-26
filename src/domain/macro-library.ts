@@ -10,8 +10,9 @@ export const serializeMacros = (macros: readonly SavedMacro[]) => JSON.stringify
 const whole = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max
 const pair = (v: unknown) => Array.isArray(v) && v.length === 2
 
-function valid(m: SavedMacro): boolean {
-  if (typeof m?.name !== 'string' || !m.name || m.name.length > 16 || !TRIGGERS.includes(m.trigger)) return false
+// o conteúdo; o nome só é obrigatório na biblioteca
+export function validMacro(m: SavedMacro): boolean {
+  if (typeof m?.name !== 'string' || m.name.length > 16 || !TRIGGERS.includes(m.trigger)) return false
   if (m.cycles !== 'loop' && !whole(m.cycles, 1, 0xfffffffe)) return false
   if (!whole(m.intervalMs, 0, 0xffff) || !Array.isArray(m.steps) || !m.steps.length || m.steps.length > MAX_STEPS) return false
   if (!m.steps.every((s: Step) => Array.isArray(s?.buttons) && pair(s.ls) && pair(s.rs))) return false
@@ -32,7 +33,7 @@ export function parseMacros(text: string): SavedMacro[] {
   }
   if (data?.formato !== FORMAT || !Array.isArray(data.macros)) throw new Error('Este não é um arquivo de macros deste app.')
   const macros = data.macros as SavedMacro[]
-  const bad = macros.findIndex((m) => !valid(m))
+  const bad = macros.findIndex((m) => !validMacro(m) || !m.name)
   if (bad >= 0) throw new Error(`A macro "${String(macros[bad]?.name)}" está incompleta ou tem valor inválido.`)
   return macros
 }

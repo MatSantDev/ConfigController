@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { ConfigSession } from '../../application/config-session'
 import type { ConfigRecord } from '../../domain/config-record'
 import { MAX_STEPS, TRIGGERS, XINPUT_MODE, cyclesOf, isPresent, planMacro, triggerName, type MacroDraft, type Step } from '../../domain/macros'
+import type { SavedMacro } from '../../domain/macro-library'
 import type { ProfileIndex } from '../../domain/values'
 import { captureInto, recordSteps, toSample, type Sample } from '../../input/recorder'
-import { MacroLibrary, sameMacro, useMacroLibrary } from './MacroLibrary'
+import { macroStore } from './library-store'
+import { MacroLibrary, sameMacro, saveToLibrary } from './MacroLibrary'
 import { MacroSteps } from './MacroSteps'
 import { functionName } from './names'
 import { useGamepad } from './useGamepad'
@@ -18,9 +20,15 @@ export interface MacroProps {
   busy: boolean
   unsaved: boolean
   onSave: (draft: MacroDraft) => void
+  // avisa quem está em volta que sair daqui perderia a edição
+  onDirty: (dirty: boolean) => void
+  // pergunta antes, se houver edição por perder
+  guard: (go: () => void) => void
 }
 
-export function Macros({ session, record, profile, busy, unsaved, onSave }: MacroProps) {
+const BLANK: SavedMacro = { name: '', trigger: 'P1', cycles: 1, intervalMs: 0, steps: [] }
+
+export function Macros({ session, record, profile, busy, unsaved, onSave, onDirty, guard }: MacroProps) {
   const [index, setIndex] = useState(0)
   const [name, setName] = useState('')
   const [trigger, setTrigger] = useState('P1')
@@ -36,18 +44,30 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
   const held = useRef<Sample | null>(null)
   // passo com os controles à mostra; os outros ficam numa linha
   const [open, setOpen] = useState<number | null>(null)
-  const library = useMacroLibrary()
+  const list = macroStore.use()
+  // a macro como veio do controle ou da biblioteca
+  const [baseline, setBaseline] = useState<SavedMacro>(BLANK)
   const { snapshot } = useGamepad()
   const doc = record.toDoc()
   const slot = doc.slots[profile]
   const current = slot.macros.records[index]!
   const xinput = doc.gamepad_mode === XINPUT_MODE
 
+  // perfil e lugar que estão na tela
+  const shown = useRef('')
   // muda quando a tela recebe outra macro: uma leitura atrasada não pode cobrir os passos dela
   const reading = useRef(0)
 
-  function show(m: Pick<MacroDraft, 'name' | 'trigger' | 'cycles' | 'intervalMs' | 'steps'>) {
+  const onScreen: SavedMacro = { name: name.trim(), trigger, cycles: play === 'loop' ? 'loop' : cycles, intervalMs: interval, steps }
+  const saved = list.find((m) => m.name === onScreen.name)
+  const kept = saved !== undefined && sameMacro(saved, onScreen)
+  const edited = !kept && !sameMacro({ ...baseline, name: baseline.name.trim() }, onScreen)
+  useEffect(() => onDirty(edited || recording), [edited, recording])
+  useEffect(() => () => onDirty(false), [])
+
+  function show(m: SavedMacro) {
     reading.current++
+    setBaseline(m)
     setName(m.name)
     setTrigger(m.trigger)
     setPlay(m.cycles === 'loop' ? 'loop' : 'times')
@@ -63,13 +83,23 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
   // carrega do controle a macro escolhida
   useEffect(() => {
     const present = slot.flag === 'enabled' && isPresent(current)
-    show(present
+    const head: SavedMacro = present
       ? { name: current.name, trigger: triggerName(current), cycles: cyclesOf(current.cycles_num), intervalMs: current.interval_ms, steps: [] }
-      : { name: '', trigger: 'P1', cycles: 1, intervalMs: 0, steps: [] })
-    if (!present || !xinput) return
+      : BLANK
+    // o controle foi relido com uma edição aberta (gravou, ou a gravação falhou): a tela fica, só muda a comparação
+    const place = `${profile}/${index}`
+    const keep = shown.current === place && edited
+    shown.current = place
+    if (keep) reading.current++
+    else show(head)
+    if (!present || !xinput) return keep ? setBaseline(head) : undefined
     const turn = reading.current
     session.readMacro(doc, profile, index).then(
-      (read) => { if (turn === reading.current) setSteps(read) },
+      (read) => {
+        if (turn !== reading.current) return
+        setBaseline({ ...head, steps: read })
+        if (!keep) setSteps(read)
+      },
       (e: unknown) => { if (turn === reading.current) setProblem(`Não deu para ler a macro: ${(e as Error).message}`) },
     )
     return () => { reading.current++ }
@@ -133,10 +163,9 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
     onSave(draft)
   }
 
-  const onScreen = { name: name.trim(), trigger, cycles: play === 'loop' ? 'loop' as const : cycles, intervalMs: interval, steps }
-  const saved = library.list.find((m) => m.name === onScreen.name)
-  const kept = saved !== undefined && sameMacro(saved, onScreen)
-  const keep = () => setProblem(library.save(onScreen) ?? '')
+  const keep = () => setProblem(saveToLibrary(onScreen) ?? '')
+  // apagar leva junto a edição aberta
+  const erase = () => { setBaseline(onScreen); save([]) }
 
   return (
     <div className="macros">
@@ -147,7 +176,7 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
           const title = present ? m.name || functionName(triggerName(m)) : 'vazia'
           return (
             <label key={i} data-empty={!present || undefined}>
-              <input type="radio" name="macro" aria-label={`${i + 1} · ${title}`} checked={index === i} onChange={() => setIndex(i)} />
+              <input type="radio" name="macro" aria-label={`${i + 1} · ${title}`} checked={index === i} onChange={() => guard(() => setIndex(i))} />
               <span className="macro-slot">
                 <b>{`${i + 1} · ${title}`}</b>
                 <small>{present ? `${functionName(triggerName(m))} · ${playText(cyclesOf(m.cycles_num))}` : 'Criar macro'}</small>
@@ -201,12 +230,12 @@ export function Macros({ session, record, profile, busy, unsaved, onSave }: Macr
           <button type="button" disabled={kept || recording || !onScreen.name || !steps.length} title={onScreen.name ? undefined : 'Dê um nome à macro para salvar'} onClick={keep}>
             {kept ? 'Salva na biblioteca' : saved ? 'Substituir na biblioteca' : 'Salvar na biblioteca'}
           </button>
-          {isPresent(current) && <button type="button" className="macro-delete" aria-label="Apagar esta macro" disabled={busy || unsaved} onClick={() => save([])}>Apagar</button>}
+          {isPresent(current) && <button type="button" className="macro-delete" aria-label="Apagar esta macro" disabled={busy || unsaved} onClick={erase}>Apagar</button>}
         </div>
         {steps.length > 0 && !onScreen.name && <p className="hint">Para salvar na biblioteca, dê um nome à macro.</p>}
       </section>
 
-      <MacroLibrary library={library} place={index + 1} onUse={show} />
+      <MacroLibrary place={index + 1} onUse={(m) => guard(() => show(m))} />
     </div>
   )
 }

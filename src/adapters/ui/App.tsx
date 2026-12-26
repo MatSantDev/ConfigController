@@ -4,6 +4,7 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ProfileIndex } from '../../domain/values'
+import { LeaveMacro } from './LeaveMacro'
 import { Landing } from './app/Landing'
 import { flipTheme } from './app/theme'
 import { useConnection, useGone } from './app/useConnection'
@@ -54,8 +55,15 @@ export function App({ wiring }: { wiring: Wiring }) {
     },
   })
   const { session, live, connect, reread, disconnect } = connection
-  const { autoSave, changeAutoSave, autoPlan, pending, changed, saveMacro, restore, exportBackup, confirm } =
+  const { autoSave, changeAutoSave, autoPlan, pending, changed, saveMacro, restore, exportBackup, confirm, readMacros } =
     useSaving({ session, s, dispatch, run, backedUp: connection.backedUp })
+
+  // macro editada e ainda não gravada: só existe na aba Macros aberta
+  const [macroEdited, setMacroEdited] = useState(false)
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null)
+  // nova chave = a aba Macros recomeça do que está no controle
+  const [macroTurn, setMacroTurn] = useState(0)
+  const guard = (go: () => void) => (macroEdited ? setLeaving({ go }) : go())
 
   function changeLayout() {
     localStorage.setItem(LAYOUT_KEY, split ? 'classico' : 'lado')
@@ -79,22 +87,24 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   function saveNow() {
     if (pending && 'plan' in pending) dispatch({ type: 'review', plan: pending.plan })
-    else setView('save')
+    else guard(() => setView('save'))
   }
 
   function onJump(c: Pick<Callout, 'panel' | 'field'>) {
-    setPanel(c.panel)
-    setJump({ field: c.field })
+    guard(() => {
+      setPanel(c.panel)
+      setJump({ field: c.field })
+    })
   }
 
   const doc = s.doc as ConfigDoc
   const show = pending && ('problem' in pending || pending.count > 0)
   const unsaved = !!show
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
-  const review = s.phase === 'review'
+  const review = s.phase === 'review' || leaving !== null
   const activeSlot = live?.slot ?? (snap ? doc.cur_slot : null)
 
-  useGone(connection, busy, unsaved)
+  useGone(connection, busy, unsaved || macroEdited)
 
   // outro perfil ou outro mapeamento gravado: a saída percebida já não diz de qual botão veio
   const playing = snap && activeSlot !== null && activeSlot < 3 ? JSON.stringify(snap.record.toDoc().slots[activeSlot as ProfileIndex].mapping) : ''
@@ -106,11 +116,11 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
-    if (!unsaved) return
+    if (!unsaved && !macroEdited) return
     const stop = (e: Event) => e.preventDefault()
     addEventListener('beforeunload', stop)
     return () => removeEventListener('beforeunload', stop)
-  }, [unsaved])
+  }, [unsaved, macroEdited])
 
   return (
     <div className="app">
@@ -123,7 +133,7 @@ export function App({ wiring }: { wiring: Wiring }) {
         </div>
         <nav className="views" aria-label="Seções">
           {VIEWS.filter(([key]) => key !== 'save' || snap).map(([key, text]) => (
-            <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => setView(key)}>
+            <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => (key === view ? undefined : guard(() => setView(key)))}>
               {key === 'save' && show && !autoPlan ? `${text} (${'problem' in pending! ? '!' : pending!.count})` : text}
             </button>
           ))}
@@ -131,7 +141,7 @@ export function App({ wiring }: { wiring: Wiring }) {
         {snap && view === 'config' && (
           <div className="profiles" role="group" aria-label="Perfis">
             {PROFILES.map((i) => (
-              <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
+              <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => (i === s.profile ? undefined : guard(() => dispatch({ type: 'profile', index: i })))}>
                 {profileLabel(i)}
                 {i === activeSlot && <span className="dot" aria-hidden="true" title="Ativo no controle" />}
               </button>
@@ -183,9 +193,9 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <button type="button" className="primary" onClick={saveNow}>Revisar e gravar</button>
               </div>
             )}
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed}
-              macros={<Macros session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} />}
-              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow} unsaved={unsaved} onSaveMacro={saveMacro}
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={(p) => (p === panel ? undefined : guard(() => setPanel(p)))} changed={changed}
+              macros={<Macros key={macroTurn} session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} onDirty={setMacroEdited} guard={guard} />}
+              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow} unsaved={unsaved} onSaveMacro={saveMacro} readMacros={readMacros}
               backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
             </fieldset>
           </>
@@ -202,8 +212,8 @@ export function App({ wiring }: { wiring: Wiring }) {
               {view === 'config' && (
                 <button type="button" className="layout-switch" onClick={changeLayout}>{split ? 'Layout clássico' : 'Layout lado a lado'}</button>
               )}
-              <button type="button" disabled={busy} onClick={reread} title="Relê do controle e descarta as edições">{ICONS.reload}Reler</button>
-              <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Desconectar</button>
+              <button type="button" disabled={busy} onClick={() => guard(() => { setMacroTurn((n) => n + 1); void reread() })} title="Relê do controle e descarta as edições">{ICONS.reload}Reler</button>
+              <button type="button" disabled={busy} onClick={() => guard(() => void disconnect())}>{ICONS.power}Desconectar</button>
             </div>
           )}
           {live?.battery != null && <span className="fw">{`bateria ${live.battery}%`}</span>}
@@ -211,6 +221,8 @@ export function App({ wiring }: { wiring: Wiring }) {
           <Version />
         </div>
       </footer>
+
+      {leaving && <LeaveMacro onStay={() => setLeaving(null)} onLeave={() => { setLeaving(null); leaving.go() }} />}
 
       {s.phase === 'review' && (
         <Review plan={s.plan as Plan} doc={doc} theme={(snap as Snapshot).theme} onConfirm={confirm} onCancel={() => dispatch({ type: 'cancel' })} />

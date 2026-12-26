@@ -1,14 +1,21 @@
-// Perfis guardados no app, fora do controle. Sem macros: os passos delas moram na memória do controle.
+// Perfis guardados no app, fora do controle. As macros vão ao lado do perfil, com os passos: no registro só há o cabeçalho delas.
 import { ConfigRecord } from './config-record'
 import { applySlot, type SavedSlot } from './copy-profile'
+import { validMacro, type SavedMacro } from './macro-library'
+import { XINPUT_MODE, planMacro } from './macros'
 import { CFG_SIZE } from './packet'
 import { defaultSlot } from './record'
+
+// macro de um perfil: o lugar dela, de 0 a 3, e o conteúdo
+export type ProfileMacro = SavedMacro & { index: number }
 
 export interface SavedProfile {
   name: string
   // modo do controle quando foi salvo: os botões mudam de significado entre os modos
   mode: number
   slot: SavedSlot
+  // ausente = salvo sem macros: ao aplicar, ficam as do destino
+  macros?: ProfileMacro[]
 }
 
 const FORMAT = 'ultimate2-perfis-1'
@@ -32,6 +39,10 @@ function valid(p: SavedProfile): boolean {
   if (typeof p?.name !== 'string' || !p.name || p.name.length > 16 || typeof p.mode !== 'number' || !sameShape(p.slot, model)) return false
   try {
     blank.withChanges(applySlot(doc, p.slot, 0, p.name))
+    if (p.macros !== undefined) {
+      if (!Array.isArray(p.macros) || !p.macros.every(validMacro)) return false
+      p.macros.reduce((d, m) => planMacro(d, { ...m, slot: 0 }).next, { ...doc, gamepad_mode: XINPUT_MODE })
+    }
     return true
   } catch {
     return false

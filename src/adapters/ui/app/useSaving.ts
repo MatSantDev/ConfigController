@@ -3,8 +3,11 @@ import { useEffect, useState, type Dispatch, type MutableRefObject } from 'react
 import type { ConfigSession, Plan, Snapshot } from '../../../application/config-session'
 import type { Backup } from '../../../application/backup'
 import type { MacroDraft } from '../../../domain/macros'
+import type { ProfileMacro } from '../../../domain/library'
 import type { ConfigDoc } from '../../../domain/types'
+import type { ProfileIndex } from '../../../domain/values'
 import { download } from '../download'
+import { collectLibraries } from '../library-store'
 import type { Action, State } from '../state'
 import { message, type Run } from './useRun'
 
@@ -36,8 +39,9 @@ export function useSaving({ session, s, dispatch, run, backedUp }: Params) {
   function draft(): { plan: Plan; count: number } | { problem: string } | null {
     if (!snap || !session) return null
     try {
-      const plan = session.planChanges(snap.record, s.doc as ConfigDoc, snap.theme, s.theme)
-      return { plan, count: plan.changed.length + (plan.theme === null ? 0 : 1) }
+      const sets = ([0, 1, 2] as const).flatMap((slot) => (s.macros[slot] ? [{ slot, macros: s.macros[slot] }] : []))
+      const plan = session.planChanges(snap.record, s.doc as ConfigDoc, snap.theme, s.theme, sets)
+      return { plan, count: plan.changed.length + (plan.theme === null ? 0 : 1) + plan.macros.length }
     } catch (e) {
       return { problem: message(e) }
     }
@@ -47,7 +51,8 @@ export function useSaving({ session, s, dispatch, run, backedUp }: Params) {
 
   async function downloadBackup(name: string) {
     const current = snap as Snapshot
-    download(name, JSON.stringify(await (session as ConfigSession).backup(current.record, current.theme), null, 2))
+    const backup: Backup = { ...await (session as ConfigSession).backup(current.record, current.theme), bibliotecas: collectLibraries() }
+    download(name, JSON.stringify(backup, null, 2))
   }
 
   // antes da primeira gravação de cada conexão, baixa uma cópia do que está no controle
@@ -87,9 +92,28 @@ export function useSaving({ session, s, dispatch, run, backedUp }: Params) {
   const confirm = () => run('Gravando, salvando na flash e relendo para conferir…', async () => {
     const sess = session as ConfigSession
     await firstBackup()
-    const out = await sess.applyChanges(sess.confirm(s.plan as Plan))
-    dispatch({ type: 'written', ...out })
+    const plan = s.plan as Plan
+    try {
+      dispatch({ type: 'written', ...await sess.applyChanges(sess.confirm(plan)) })
+    } catch (e) {
+      // com macros a gravação tem várias etapas: mostra o que de fato ficou no controle
+      const read = plan.macros.length ? await sess.readConfig().catch(() => null) : null
+      if (read) dispatch({ type: 'loaded', snap: read, text: '' })
+      throw e
+    }
   })
+
+  // null = não deu para ler, e o motivo já está na barra de status
+  async function readMacros(n: ProfileIndex): Promise<ProfileMacro[] | null> {
+    // as que vieram de outra cópia e ainda não foram gravadas valem mais que as do controle
+    if (s.macros[n]) return s.macros[n]
+    let out: ProfileMacro[] | null = null
+    await run('Lendo as macros do perfil…', async () => {
+      out = await (session as ConfigSession).readProfileMacros((snap as Snapshot).record.toDoc(), n)
+      dispatch({ type: 'done', text: 'Macros do perfil lidas.' })
+    })
+    return out
+  }
 
   // gravação automática, só quando ligada; se falhar, desliga para não ficar tentando
   const autoPlan = autoSave && !s.holdAuto && pending && 'plan' in pending && pending.count > 0 && !needsReview(changed) ? pending.plan : null
@@ -108,5 +132,5 @@ export function useSaving({ session, s, dispatch, run, backedUp }: Params) {
     return () => clearTimeout(timer)
   }, [autoSave, s.doc, s.theme, s.phase])
 
-  return { autoSave, changeAutoSave, autoPlan, pending, changed, saveMacro, restore, exportBackup, confirm }
+  return { autoSave, changeAutoSave, autoPlan, pending, changed, saveMacro, restore, exportBackup, confirm, readMacros }
 }

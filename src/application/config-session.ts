@@ -13,6 +13,7 @@ import { fromHex, toHex } from './backup'
 import type { Backup, BackupMacro } from './backup'
 import { STEP_SIZE, XINPUT_MODE, cyclesOf, decodeSteps, isPresent, planMacro, triggerName } from '../domain/macros'
 import type { MacroDraft, Step } from '../domain/macros'
+import type { ProfileMacro } from '../domain/library'
 
 export class VerifyError extends Error {
   name = 'VerifyError'
@@ -32,12 +33,19 @@ export interface Status {
   edition: number | null
 }
 
+// macros que substituem todas as de um perfil
+export interface MacroSet {
+  slot: 0 | 1 | 2
+  macros: ProfileMacro[]
+}
+
 export interface Plan {
   base: ConfigRecord
   next: ConfigRecord
   changed: string[]
   // null = tema não muda
   theme: number | null
+  macros: MacroSet[]
 }
 
 declare const confirmedBrand: unique symbol
@@ -97,10 +105,13 @@ export class ConfigSession {
     return { info, record, theme: await this.link.getTheme() }
   }
 
-  planChanges(base: ConfigRecord, doc: ConfigDoc, theme: number | null, nextTheme: number | null): Plan {
+  planChanges(base: ConfigRecord, doc: ConfigDoc, theme: number | null, nextTheme: number | null, macros: readonly MacroSet[] = []): Plan {
     const { next, changed } = base.withChanges(doc)
+    // perfil apagado depois da cópia não recebe macros
+    const sets = macros.filter((m) => doc.slots[m.slot].flag === 'enabled')
+    this.checkMacros(next.toDoc(), sets)
     const t = nextTheme === theme ? null : nextTheme
-    return { base, next, changed, theme: t === null ? null : ledTheme(t) }
+    return { base, next, changed, theme: t === null ? null : ledTheme(t), macros: sets }
   }
 
   // chamado só pelo botão de confirmação da tela, depois de listar as mudanças
@@ -132,6 +143,7 @@ export class ConfigSession {
       record = ConfigRecord.fromBytes(await this.link.readConfig())
       if (!record.equals(next)) throw new VerifyError('Conferência falhou: o controle devolveu outra configuração. O tema não foi mexido.')
     }
+    if (plan.macros.length) record = await this.replaceMacros(record, plan.macros)
     const theme = plan.theme === null ? await this.link.getTheme() : await this.setThemeNow(plan.theme)
     return { record, theme }
   }
@@ -206,6 +218,18 @@ export class ConfigSession {
     return next
   }
 
+  // as macros de um perfil, com os passos; fora do XInput eles não são lidos
+  async readProfileMacros(doc: ConfigDoc, slot: 0 | 1 | 2): Promise<ProfileMacro[]> {
+    const { flag, macros: section } = doc.slots[slot]
+    if (doc.gamepad_mode !== XINPUT_MODE || flag !== 'enabled' || section.flag !== 'enabled') return []
+    const out: ProfileMacro[] = []
+    for (const [index, m] of section.records.entries()) {
+      if (!isPresent(m)) continue
+      out.push({ index, name: m.name, trigger: triggerName(m), cycles: cyclesOf(m.cycles_num), intervalMs: m.interval_ms, steps: await this.readMacro(doc, slot, index) })
+    }
+    return out
+  }
+
   async backup(record: ConfigRecord, theme: number | null): Promise<Backup> {
     const doc = record.toDoc()
     const registro = toHex(record.toBytes())
@@ -213,15 +237,7 @@ export class ConfigSession {
     if (doc.gamepad_mode !== XINPUT_MODE) return { formato: 'ultimate2-backup-1', tema: theme, registro, macros: null }
     const macros: BackupMacro[] = []
     for (const slot of [0, 1, 2] as const) {
-      const { flag, macros: section } = doc.slots[slot]
-      if (flag !== 'enabled' || section.flag !== 'enabled') continue
-      for (const [index, m] of section.records.entries()) {
-        if (!isPresent(m)) continue
-        macros.push({
-          slot, index, name: m.name, trigger: triggerName(m), cycles: cyclesOf(m.cycles_num),
-          intervalMs: m.interval_ms, steps: await this.readMacro(doc, slot, index),
-        })
-      }
+      macros.push(...(await this.readProfileMacros(doc, slot)).map((m) => ({ slot, ...m })))
     }
     return { formato: 'ultimate2-backup-1', tema: theme, registro, macros }
   }
@@ -240,29 +256,34 @@ export class ConfigSession {
     const { next, changed } = base.withChanges(wanted)
     const doc = next.toDoc()
     const saved = doc.gamepad_mode === XINPUT_MODE ? (backup.macros ?? []).filter((m) => doc.slots[m.slot]?.flag === 'enabled') : []
-    // confere todas antes de gravar: um arquivo ruim não pode deixar a restauração pela metade
-    saved.reduce((d, m) => planMacro(d, m).next, this.withoutMacros(doc))
+    const sets: MacroSet[] = ([0, 1, 2] as const).filter((slot) => doc.slots[slot].flag === 'enabled')
+      .map((slot) => ({ slot, macros: saved.filter((m) => m.slot === slot) }))
+    this.checkMacros(doc, sets)
 
     let record = changed.length ? await this.writeVerified(next, base) : base
-    if (backup.macros && doc.gamepad_mode === XINPUT_MODE) {
-      // apaga primeiro o que sobra ou muda de botão, senão duas macros disputariam o mesmo botão no meio do caminho
-      for (const slot of [0, 1, 2] as const) {
-        if (doc.slots[slot].flag !== 'enabled') continue
-        for (const [index, m] of doc.slots[slot].macros.records.entries()) {
-          const keep = saved.some((x) => x.slot === slot && x.index === index && x.trigger === triggerName(m))
-          if (isPresent(m) && !keep) record = await this.saveMacroNow(record, emptyMacro(slot, index))
-        }
-      }
-      for (const m of saved) record = await this.saveMacroNow(record, m)
-    }
+    if (backup.macros && doc.gamepad_mode === XINPUT_MODE) record = await this.replaceMacros(record, sets)
     // tema que este app não conhece não dá para gravar: fica o do controle
     const theme = backup.tema !== null && backup.tema in THEMES ? await this.setThemeNow(backup.tema) : await this.link.getTheme()
     return { record, theme }
   }
 
-  private withoutMacros(doc: ConfigDoc): ConfigDoc {
-    const out = structuredClone(doc)
-    for (const { macros } of out.slots) for (const m of macros.records) m.max_steps = 0
-    return out
+  // confere todas antes de gravar: uma macro ruim não pode deixar a gravação pela metade
+  private checkMacros(doc: ConfigDoc, sets: readonly MacroSet[]): void {
+    const clean = structuredClone(doc)
+    for (const { macros } of clean.slots) for (const m of macros.records) m.max_steps = 0
+    sets.flatMap(({ slot, macros }) => macros.map((m) => ({ ...m, slot }))).reduce((d, m) => planMacro(d, m).next, clean)
+  }
+
+  private async replaceMacros(base: ConfigRecord, sets: readonly MacroSet[]): Promise<ConfigRecord> {
+    let record = base
+    for (const { slot, macros } of sets) {
+      // apaga primeiro o que sobra ou muda de botão, senão duas macros disputariam o mesmo botão no meio do caminho
+      for (const [index, m] of base.toDoc().slots[slot].macros.records.entries()) {
+        const keep = macros.some((x) => x.index === index && x.trigger === triggerName(m))
+        if (isPresent(m) && !keep) record = await this.saveMacroNow(record, emptyMacro(slot, index))
+      }
+      for (const m of macros) record = await this.saveMacroNow(record, { ...m, slot })
+    }
+    return record
   }
 }

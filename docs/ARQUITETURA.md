@@ -59,6 +59,11 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 - Antes da primeira gravação de cada conexão, o app baixa um backup. No `.exe` ele
   vai direto para Downloads (`electron/main.mjs`), com nome que nunca sobrescreve
   outro.
+- Copiar ou aplicar um perfil com macros grava junto, na mesma revisão: o plano leva
+  `macros`, conferidas todas antes, e `replaceMacros` (o mesmo da restauração) troca as
+  do destino. Origem sem macros não apaga as do destino.
+- As bibliotecas ficam no `localStorage` (`library-store.ts`) e vão no backup em
+  `bibliotecas`. Juntar nunca substitui um item que já existe no PC.
 - A restauração confere todas as macros do arquivo antes de gravar qualquer coisa.
   `macros: null` no backup quer dizer "não mexer nas macros"; lista vazia manda
   apagar.

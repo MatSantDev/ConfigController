@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.14.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.15.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -43,10 +43,13 @@ Downloads, sem perguntar.
   gravar jogando, capturar, reordenar e duplicar passos. Cada passo é uma linha que abre ao clicar
 - Clique em um botão, analógico, gatilho ou anel de LED do desenho para abrir o ajuste dele
 - Três perfis, com indicação do que está ativo no controle, e cópia dos ajustes de um para outro
-- Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar
+- Biblioteca de perfis no PC: salvar com nome, aplicar em qualquer perfil, exportar e importar.
+  Copiar ou salvar um perfil leva as macros junto (dá para desligar)
 - Ícone na bandeja com a bateria e aviso abaixo de 20%. Fechar a janela deixa o app lá, gastando
   pouco (dá para desligar no menu do ícone). Para encerrar, use "Sair"
-- Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`)
+- Backup e restauração (`.json` deste app ou `.bin` do `u2ctl`). O `.json` traz também as
+  bibliotecas; ao restaurar, só entram os itens que faltam neste PC
+- Aviso antes de sair de uma macro editada e não gravada
 - Salvamento automático opcional
 - Teste ao vivo, com L4, R4, PL e PR pelo receptor em modo DInput
 - Teste dos analógicos: drift parado, zona morta sugerida e alcance da volta

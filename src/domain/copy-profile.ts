@@ -1,5 +1,5 @@
-// Leva os ajustes de um perfil para outro. As macros ficam as do destino: os passos delas
-// moram fora do registro e só são gravados pela aba Macros.
+// Leva os ajustes de um perfil para outro. No registro as macros ficam as do destino: os passos delas
+// moram fora dele, e quem as leva junto é o plano de gravação (config-session.ts).
 import { defaultSlot } from './record'
 import type { ConfigDoc, Slot } from './types'
 import { profileLabel, type ProfileIndex } from './values'

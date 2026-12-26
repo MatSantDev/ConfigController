@@ -17,6 +17,8 @@ export interface Backup {
   registro: string
   // null = arquivo sem as macros (.bin, ou feito fora do modo XInput): as do controle ficam como estão
   macros: BackupMacro[] | null
+  // perfis e macros guardados no PC; só a tela entende o conteúdo
+  bibliotecas?: unknown
 }
 
 export const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')

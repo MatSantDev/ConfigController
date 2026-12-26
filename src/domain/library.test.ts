@@ -28,6 +28,18 @@ describe('biblioteca de perfis', () => {
     expect(() => parseLibrary(serializeLibrary([missing]))).toThrow('Corrida')
   })
 
+  it('guarda as macros com os passos e recusa macro inválida', () => {
+    const step = { ms: 50, buttons: ['A'], ls: [127, 127] as [number, number], rs: [127, 127] as [number, number] }
+    const macro = { index: 0, name: '', trigger: 'P1', cycles: 'loop' as const, intervalMs: 0, steps: [step] }
+    const ok = { ...saved(), macros: [macro] }
+    expect(parseLibrary(serializeLibrary([ok]))).toEqual([ok])
+    const bad = [
+      [{ ...macro, index: 4 }], [{ ...macro, steps: [] }], [{ ...macro, steps: [{ ...step, ms: -1 }] }],
+      [macro, { ...macro, index: 1 }], 'x' as never,
+    ]
+    for (const macros of bad) expect(() => parseLibrary(serializeLibrary([{ ...saved(), macros }]))).toThrow('Corrida')
+  })
+
   it('mesmo nome substitui, nome novo entra', () => {
     const list = upsert([saved()], [saved('Luta'), { ...saved(), mode: 0 }])
     expect(list.map((p) => [p.name, p.mode])).toEqual([['Corrida', 0], ['Luta', 3]])

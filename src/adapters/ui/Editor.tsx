@@ -1,7 +1,9 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
 import type { Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
+import type { ProfileMacro } from '../../domain/library'
 import type { MacroDraft } from '../../domain/macros'
+import type { ProfileIndex } from '../../domain/values'
 import { defaultSlot } from '../../domain/record'
 import { resetSection, type Section } from '../../domain/reset'
 import { turboSources } from '../../domain/turbo'
@@ -44,13 +46,19 @@ interface Props {
   onSave: () => void
   unsaved: boolean
   onSaveMacro: (draft: MacroDraft) => void
+  // as macros de um perfil com os passos; null = não deu para ler
+  readMacros: (n: ProfileIndex) => Promise<ProfileMacro[] | null>
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave, unsaved, onSaveMacro }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave, unsaved, onSaveMacro, readMacros }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
   const edit = (fn: (s: Slot) => void) => dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) })
+  const copy = async (to: ProfileIndex, withMacros: boolean) => {
+    const macros = withMacros ? await readMacros(n) : []
+    if (macros) dispatch({ type: 'copy', from: n, to, macros })
+  }
   const ctx: Ctx = { slot, edit, dirty: (path) => changed.has(`slots/${n}/${path}`) }
   const title = (PANELS.find(([k]) => k === panel) as [PanelKey, string])[1]
   const empty = (
@@ -77,7 +85,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
-    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to) => dispatch({ type: 'copy', to })} onApply={(saved) => dispatch({ type: 'apply', saved })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
+    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to, withMacros) => void copy(to, withMacros)} readMacros={() => readMacros(n)} onApply={(saved) => dispatch({ type: 'apply', saved })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} onSave={onSave} />,
     macros: () => macros,

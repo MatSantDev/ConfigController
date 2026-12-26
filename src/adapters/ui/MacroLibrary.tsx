@@ -1,68 +1,38 @@
 // Biblioteca de macros: fica no PC (localStorage). Usar uma só preenche a tela; gravar continua sendo outro passo.
 import { useState } from 'react'
-import { upsert } from '../../domain/library'
-import { parseMacros, serializeMacros, type SavedMacro } from '../../domain/macro-library'
+import { serializeMacros, type SavedMacro } from '../../domain/macro-library'
 import { download } from './download'
 import { ICONS } from './icons'
+import { macroStore } from './library-store'
 import { functionName } from './names'
-
-export const MACROS_KEY = 'biblioteca-macros'
-
-function stored(): SavedMacro[] {
-  const raw = localStorage.getItem(MACROS_KEY)
-  if (!raw) return []
-  try {
-    return parseMacros(raw)
-  } catch {
-    // guarda uma cópia: o próximo salvar escreveria por cima do que não deu para ler
-    localStorage.setItem(`${MACROS_KEY}-ilegivel`, raw)
-    return []
-  }
-}
 
 const content = (m: SavedMacro) => JSON.stringify([m.name, m.trigger, m.cycles, m.intervalMs, m.steps.map((s) => [s.ms, [...s.buttons].sort(), s.ls, s.rs])])
 export const sameMacro = (a: SavedMacro, b: SavedMacro) => content(a) === content(b)
 
-export function useMacroLibrary() {
-  const [list, setList] = useState(stored)
-
-  function store(next: SavedMacro[]) {
-    localStorage.setItem(MACROS_KEY, serializeMacros(next))
-    setList(next)
-  }
-
-  // devolve o problema, se houver; nada inválido entra na lista
-  function addText(text: string): string | null {
-    try {
-      store(upsert(list, parseMacros(text)))
-      return null
-    } catch (e) {
-      return (e as Error).message
-    }
-  }
-
-  return {
-    list,
-    addText,
-    save: (m: SavedMacro) => addText(serializeMacros([m])),
-    remove: (m: SavedMacro) => store(list.filter((x) => x !== m)),
+// devolve o problema, se houver
+function addText(text: string): string | null {
+  try {
+    macroStore.add(text)
+    return null
+  } catch (e) {
+    return (e as Error).message
   }
 }
+export const saveToLibrary = (m: SavedMacro) => addText(serializeMacros([m]))
 
 interface Props {
-  library: ReturnType<typeof useMacroLibrary>
   // número do lugar aberto, de 1 a 4
   place: number
   onUse: (m: SavedMacro) => void
 }
 
-export function MacroLibrary({ library, place, onUse }: Props) {
-  const { list } = library
+export function MacroLibrary({ place, onUse }: Props) {
+  const list = macroStore.use()
   const [removing, setRemoving] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
 
   async function pick(file: File | undefined) {
-    if (file) setProblem(library.addText(await file.text()) ?? '')
+    if (file) setProblem(addText(await file.text()) ?? '')
   }
 
   return (
@@ -80,7 +50,7 @@ export function MacroLibrary({ library, place, onUse }: Props) {
             <small className="inline">{`${functionName(m.trigger)} · ${m.steps.length} ${m.steps.length === 1 ? 'passo' : 'passos'}`}</small>
             <button type="button" className="small" aria-label={`Usar ${m.name}`} onClick={() => onUse(m)}>{`Usar na macro ${place}`}</button>
             <button type="button" className="small" aria-label={`${removing === m.name ? 'Confirmar: apagar' : 'Apagar'} ${m.name}`}
-              onClick={() => { if (removing === m.name) library.remove(m); setRemoving(removing === m.name ? null : m.name) }}>
+              onClick={() => { if (removing === m.name) macroStore.remove(m); setRemoving(removing === m.name ? null : m.name) }}>
               {removing === m.name ? 'Confirmar' : 'Apagar'}
             </button>
           </li>
