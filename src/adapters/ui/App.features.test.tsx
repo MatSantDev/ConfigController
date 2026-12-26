@@ -76,6 +76,7 @@ it('apagar perfil pede revisão mesmo com salvamento automático', async () => {
 })
 
 it('duplica e reordena passos de macro', async () => {
+  localStorage.setItem('macro-vista', 'lista')
   const { user } = await demo()
   await click(user, 'Macros')
   await click(user, 'Adicionar passo')
@@ -88,4 +89,29 @@ it('duplica e reordena passos de macro', async () => {
   expect(screen.getAllByRole('button', { name: /^Passo \d/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Passo 1: B, 50 ms', 'Passo 2: pausa, 50 ms'])
   await click(user, 'Remover')
   expect(screen.getByRole('button', { name: 'Passo 1: pausa, 50 ms' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('a vista das macros fica guardada, e trocar de vista não é editar', async () => {
+  const { user } = await demo()
+  await click(user, 'Macros')
+  await click(user, 'Lista')
+  await click(user, 'Linha do tempo')
+  await click(user, 'Lista')
+  expect(localStorage.getItem('macro-vista')).toBe('lista')
+  // sem edição, sair não pergunta
+  await click(user, 'Manual')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Manual' })).toHaveAttribute('aria-current', 'page')
+})
+
+it('na linha do tempo, abrir e dar zoom não é editar, e os controles do passo são os mesmos', async () => {
+  const { user } = await demo()
+  await click(user, 'Macros')
+  await click(user, 'Adicionar passo')
+  await click(user, 'B')
+  await click(user, 'Duplicar')
+  await click(user, 'Mais zoom')
+  await click(user, 'Mover para antes')
+  expect(screen.getAllByRole('button', { name: /^Passo \d/ }).map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
+  expect(screen.getByText('Passos (2 de 200)')).toBeInTheDocument()
 })

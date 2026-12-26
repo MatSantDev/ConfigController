@@ -9,6 +9,7 @@ import { macroStore } from './library-store'
 import { MacroLibrary, sameMacro, saveToLibrary } from './MacroLibrary'
 import { MacroSteps } from './MacroSteps'
 import { functionName } from './names'
+import { Timeline } from './Timeline'
 import { useGamepad } from './useGamepad'
 
 const playText = (cycles: MacroDraft['cycles']) => (cycles === 'loop' ? 'liga/desliga' : cycles === 1 ? 'toca 1 vez' : `toca ${cycles} vezes`)
@@ -27,6 +28,7 @@ export interface MacroProps {
   guard: (go: () => void) => void
 }
 
+const VIEW_KEY = 'macro-vista'
 const BLANK: SavedMacro = { name: '', trigger: 'P1', cycles: 1, intervalMs: 0, steps: [] }
 
 export function Macros({ session, record, profile, busy, unsaved, onSave, onDirty, guard }: MacroProps) {
@@ -45,6 +47,7 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   const held = useRef<Sample | null>(null)
   // passo com os controles à mostra; os outros ficam numa linha
   const [open, setOpen] = useState<number | null>(null)
+  const [asList, setAsList] = useState(() => localStorage.getItem(VIEW_KEY) === 'lista')
   const list = macroStore.use()
   // a macro como veio do controle ou da biblioteca
   const [baseline, setBaseline] = useState<SavedMacro>(BLANK)
@@ -137,6 +140,11 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
     }
   }, [capture, snapshot])
 
+  function changeView(next: boolean) {
+    localStorage.setItem(VIEW_KEY, next ? 'lista' : 'linha')
+    setAsList(next)
+  }
+
   function startCapture(what: 'trigger' | number) {
     held.current = null
     setCapture(capture === what ? null : what)
@@ -176,6 +184,11 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
   const keep = () => setProblem(saveToLibrary(onScreen) ?? '')
   // apagar leva junto a edição aberta
   const erase = () => { setBaseline(onScreen); save([]) }
+
+  const stepsProps = {
+    steps, setSteps, open, capturing: typeof capture === 'number' ? capture : null, onCapture: startCapture,
+    onOpen: (i: number | null) => { setOpen(i); setCapture(null) },
+  }
 
   return (
     <div className="macros">
@@ -224,12 +237,15 @@ export function Macros({ session, record, profile, busy, unsaved, onSave, onDirt
 
         <div className="steps-head">
           <h3>{`Passos (${steps.length} de ${MAX_STEPS})`}</h3>
-          <button type="button" className="small" aria-pressed={recording} onClick={toggleRecording}>{recording ? 'Parar gravação' : 'Gravar jogando'}</button>
+          <div className="steps-tools">
+            <button type="button" className="small" aria-pressed={!asList} onClick={() => changeView(false)}>Linha do tempo</button>
+            <button type="button" className="small" aria-pressed={asList} onClick={() => changeView(true)}>Lista</button>
+            <button type="button" className="small" aria-pressed={recording} onClick={toggleRecording}>{recording ? 'Parar gravação' : 'Gravar jogando'}</button>
+          </div>
         </div>
         {recording && <p className="hint">Gravando… faça a sequência no controle e clique em Parar com o mouse. Ela substitui os passos abaixo.</p>}
         {!recording && !steps.length && <p className="hint">Adicione um passo ou use "Gravar jogando" para fazer a sequência no controle.</p>}
-        {steps.length > 0 && <MacroSteps steps={steps} setSteps={setSteps} open={open} onOpen={(i) => { setOpen(i); setCapture(null) }}
-          capturing={typeof capture === 'number' ? capture : null} onCapture={startCapture} />}
+        {steps.length > 0 && (asList ? <MacroSteps {...stepsProps} /> : <Timeline key={`${profile}/${index}`} {...stepsProps} disabled={busy || recording} />)}
         <button type="button" className="small add-step" disabled={recording || steps.length >= MAX_STEPS}
           onClick={() => { setSteps([...steps, { ms: 50, buttons: [], ls: [127, 127], rs: [127, 127] }]); setOpen(steps.length); setCapture(null) }}>Adicionar passo</button>
 
