@@ -44,7 +44,7 @@ export function GameDiary({ games }: { games: readonly GameRule[] }) {
               </tbody>
             </table>
           </div>
-          <p className="hint">Conta o tempo com o jogo aberto e o app na bandeja. A bateria fica em "—" no cabo ou sem leituras suficientes.</p>
+          <p className="hint">Conta o tempo com o jogo aberto e o app na bandeja. A bateria fica em "—" no cabo ou sem leituras suficientes, o que pode acontecer pelo receptor 2.4G.</p>
         </>
       )}
     </section>

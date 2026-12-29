@@ -68,7 +68,8 @@ Downloads, sem perguntar.
 - **Teste de reflexo**: 5 rodadas apertando o botão que acende, com média e recorde. O tempo inclui o atraso
   da tela e do controle
 - **Diário de jogo**, na aba Jogos: tempo por jogo em 7 dias e no total, e bateria gasta por hora quando
-  há leituras suficientes. Só conta com o app na bandeja
+  há leituras suficientes. Só conta com o app na bandeja. Pelo receptor 2.4G a bandeja pode não ler a bateria,
+  e a coluna fica em "—"
 - Aba **Gravar** com a lista do que vai mudar, em português, antes de escrever no
   controle
 - Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste
