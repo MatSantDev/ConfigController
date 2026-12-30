@@ -1,0 +1,36 @@
+# Testes, ponte e instalador num Windows de verdade. O HidHide não entra: precisa reiniciar.
+name: Windows
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: release/ConfiguradorUltimate2-Instalador.exe
+      - name: Instala o ViGEmBus
+        shell: pwsh
+        run: |
+          $setup = "$env:RUNNER_TEMP\vigembus.exe"
+          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne '89220a7865076b342892f98865f3499fb7c4cfd673159e89d352c360fd014c6a') { throw 'instalador diferente do esperado' }
+          Start-Process $setup -ArgumentList '/exenoui', '/qn', '/norestart' -Wait
+          Get-Service ViGEmBus
+      - name: Prova a ponte com um controle virtual
+        run: node build/e2e.mjs
