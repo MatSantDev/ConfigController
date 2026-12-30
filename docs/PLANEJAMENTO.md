@@ -13,7 +13,6 @@ só entra na `main` depois de testada no controle real.
 | 5 | Ícone na bandeja com a bateria (feita) | M |
 | 6 | Dividir os arquivos grandes (feita) | M |
 | 7 | Instalador com atualização automática (feita) | M |
-| 8 | Suporte a outros controles | G |
 | 9 | Perfil por jogo (feita: 0.16.0) | M |
 | 10 | Iniciar com o Windows (feita: 0.19.0) | P |
 | 11 | Linha do tempo e prévia das macros (feita: 0.20.0) | M |
@@ -70,7 +69,6 @@ só entra na `main` depois de testada no controle real.
 - Uma categoria por arquivo no editor, conexão fora do `App.tsx` e um CSS por
   área.
 - Não muda nada na tela; os testes têm que passar sem alteração.
-- Fazer antes da ideia 8.
 
 ## 7. Instalador com atualização automática
 
@@ -80,13 +78,65 @@ só entra na `main` depois de testada no controle real.
 - Depende da ideia 1.
 - **Pronto quando:** uma versão antiga instalada se atualiza sozinha.
 
-## 8. Suporte a outros controles
+## Escolhidas (30/12/2026), ainda não implementar
 
-- Hoje o app assume o Ultimate 2: identificadores, registro de 1592 bytes,
-  desenho e manual.
-- Separar o que é de cada modelo (identificação, protocolo, desenho, categorias
-  disponíveis) do que é comum (telas, backup, gravação).
-- Precisa do controle em mãos ou do protocolo documentado. Sem isso, não dá
-  para prometer um modelo.
-- **Primeiro passo:** escolher o segundo controle e rodar o diagnóstico de
-  conexão nele.
+Sem ordem combinada. Cada uma passa por desenho e aprovação antes do código.
+
+| Ideia | Tamanho |
+|---|---|
+| Ver o que cada perfil da biblioteca tem | M |
+| Backup automático fora da pasta Downloads | P |
+| Aviso de bateria ao abrir o jogo | P |
+| Controle como teclado e mouse | G |
+| Turbo e macros pelo app | G |
+
+- **Ver o perfil da biblioteca:** hoje a lista mostra só o nome, e não dá para saber o que está configurado.
+  Mostrar botões trocados, analógicos, gatilhos, vibração, luzes, macros e controle virtual antes de aplicar.
+- **Backup automático:** o `backup-ultimate2-antes-de-gravar.json` deixa de ir para Downloads e vai para uma
+  pasta do próprio app (proposta: `backups`, dentro dos dados do app; a confirmar). Apagar os antigos que
+  estão em Downloads e decidir quantos guardar. A versão de navegador não escolhe a pasta.
+- **Teclado e mouse** e **turbo e macros:** só funcionam com o app aberto e podem ser proibidos em jogos online.
+
+## Ideias soltas
+
+Banco de ideias: tudo o que já foi levantado. Nada aqui está desenhado nem testado.
+
+### Sem o controle virtual
+
+| Ideia | O que faz | Tamanho |
+|---|---|---|
+| Ver o que cada perfil da biblioteca tem (escolhida) | mostra a configuração antes de aplicar | M |
+| Backup automático fora de Downloads (escolhida) | guarda numa pasta do app e não deixa sobras | P |
+| Comparar dois perfis | mostra lado a lado o que muda entre eles | P |
+| Aviso de bateria ao abrir o jogo (escolhida) | avisa se a carga não dá para uma sessão como as do diário | P |
+| Teste dos gatilhos | mede o curso, se chega a 100% e se volta a zero, com histórico | P |
+| Desfazer gravações | guarda as configurações anteriores e volta a qualquer uma | M |
+| Ficha do controle | junta drift, gatilhos, reflexo e bateria num relatório com a evolução | M |
+| Teste de resposta do controle | mede de quanto em quanto tempo ele manda dados, no cabo e no receptor | M |
+
+### Com o controle virtual (só com o app aberto)
+
+| Ideia | O que faz | Tamanho |
+|---|---|---|
+| Curva de resposta dos analógicos | mais suave no centro, mais rápida na borda | P |
+| Compensar a zona morta do jogo | o menor movimento já passa da zona morta que o jogo impõe | P |
+| Gatilhos por jogo | ponto de acionamento e curso, ou disparo com toque leve | P |
+| Modo precisão | segurando um botão, o analógico fica mais lento, para mirar | P |
+| Botão segurado move o analógico | o que as macros não fazem | M |
+| Direcional no analógico direito | escolher qual analógico o direcional move | P |
+| Controle virtual ligado por jogo | ligar a função sem a chave sempre ativa; hoje exigiria religar o controle | M |
+| Botão Home no virtual | passar o Home, que talvez não chegue hoje | P |
+| Segunda função (shift) | segurando um botão, os outros mudam de função | M |
+| Turbo e macros pelo app (escolhida) | sem o limite de 4 macros do controle | G |
+| Controle como teclado e mouse (escolhida) | para jogos e programas sem suporte a controle | G |
+
+Os botões L4, R4, PL e PR não chegam à ponte: ela só vê a função que o controle deu a eles. Turbo, macros e
+controle virtual podem ser proibidos em jogos online.
+
+### Manutenção
+
+| Item | O que falta | Tamanho |
+|---|---|---|
+| Publicar a 0.21.0 | release no GitHub, para o app se atualizar por ela | P |
+| Testar no controle real | vibração, aviso de turbo, cor da edição, botões extras no DInput | P |
+| Teste do GitHub | a prova da ponte falhou na versão anterior do branch e não rodou de novo | P |
