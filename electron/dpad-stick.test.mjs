@@ -9,6 +9,7 @@ import { createDpadStick } from './dpad-stick.mjs'
 const UNDO = ['--dev-unhide "HID\\X"', '--cloak-off']
 
 function setup({ saved, installed = true, vigem = true, inverted = false, hideFails = false } = {}) {
+  const clock = { now: 0 }
   const file = join(mkdtempSync(join(tmpdir(), 'dpad-')), 'direcional.json')
   if (saved !== undefined) writeFileSync(file, JSON.stringify(saved))
   const calls = []
@@ -34,12 +35,12 @@ function setup({ saved, installed = true, vigem = true, inverted = false, hideFa
     children.push(child)
     return child
   }
-  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem })
+  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem, now: () => clock.now })
   const say = async (line) => {
     children.at(-1).stdout.write(`${line}\r\n`)
     await new Promise((resolve) => setImmediate(resolve))
   }
-  return { dpad, calls, children, say, file, saved: () => JSON.parse(readFileSync(file, 'utf8')) }
+  return { dpad, clock, calls, children, say, file, saved: () => JSON.parse(readFileSync(file, 'utf8')) }
 }
 
 it('vem desligado e não liga a ponte, mas desfaz o que sobrou de antes', () => {
@@ -125,4 +126,28 @@ it('a escolha volta a valer ao abrir, e sair não a apaga', () => {
   dpad.stop()
   expect(children[0].stdin.writableEnded).toBe(true)
   expect(saved()).toEqual({ on: true })
+})
+
+it('controle que some logo depois de escondido, várias vezes: o HidHide barra a ponte', async () => {
+  const { dpad, children, clock, say } = setup()
+  dpad.set(true)
+  for (let i = 0; i < 3; i++) {
+    await say('ligado')
+    clock.now += 100
+    await say('esperando')
+  }
+  expect(children[0].stdin.writableEnded).toBe(true)
+  expect(dpad.state().status).toBe('error')
+  expect(dpad.state().message).toContain('HidHide')
+})
+
+it('desligar o controle depois de um tempo de uso não conta como bloqueio', async () => {
+  const { dpad, clock, say } = setup()
+  dpad.set(true)
+  for (let i = 0; i < 5; i++) {
+    await say('ligado')
+    clock.now += 60_000
+    await say('esperando')
+  }
+  expect(dpad.state().status).toBe('waiting')
 })

@@ -15,6 +15,12 @@ export function createHidHide({ cli, stateFile, run }) {
     }
   }
 
+  // uma entrada por comando: o RunOnce não aceita linha com mais de 260 letras
+  const logins = (state) => [
+    ...(state.cloak ? [[NAME, '--cloak-off']] : []),
+    ...state.devices.map((path, i) => [`${NAME}${i}`, `--dev-unhide "${path}"`]),
+  ]
+
   function controllerPaths() {
     const devices = JSON.parse(run(cli, ['--dev-gaming'])).flatMap((group) => group.devices)
     const paths = devices
@@ -41,7 +47,7 @@ export function createHidHide({ cli, stateFile, run }) {
       }
       writeFileSync(stateFile, JSON.stringify(state))
       // se o PC desligar agora, o próximo login liga o controle de volta antes de o app abrir
-      if (state.cloak) run('reg', ['add', RUN_ONCE, '/v', NAME, '/t', 'REG_SZ', '/d', `"${cli}" --cloak-off`, '/f'])
+      for (const [name, args] of logins(state)) run('reg', ['add', RUN_ONCE, '/v', name, '/t', 'REG_SZ', '/d', `"${cli}" ${args}`, '/f'])
       for (const path of paths) run(cli, ['--dev-hide', path])
       run(cli, ['--cloak-on'])
       return [...state.devices.map((p) => `--dev-unhide "${p}"`), ...(state.cloak ? ['--cloak-off'] : [])]
@@ -54,9 +60,9 @@ export function createHidHide({ cli, stateFile, run }) {
       const cloak = state ? state.cloak : true
       if (cloak) run(cli, ['--cloak-off'])
       for (const path of state?.devices ?? []) run(cli, ['--dev-unhide', path])
-      if (cloak) {
+      for (const [name] of logins({ cloak, devices: state?.devices ?? [] })) {
         try {
-          run('reg', ['delete', RUN_ONCE, '/v', NAME, '/f'])
+          run('reg', ['delete', RUN_ONCE, '/v', name, '/f'])
         } catch {
           // o Windows já apagou a entrada no login
         }

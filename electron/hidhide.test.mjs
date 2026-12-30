@@ -14,10 +14,14 @@ const gaming = JSON.stringify([
 
 // um HidHide de mentira que guarda o que o app manda
 function fake({ hidden = [], cloak = false, devices = gaming } = {}) {
-  const state = { hidden: new Set(hidden), cloak, runOnce: null, apps: [] }
+  const state = { hidden: new Set(hidden), cloak, runOnce: new Map(), apps: [] }
   const run = (file, args) => {
     const [command, value] = args
-    if (file === 'reg') state.runOnce = command === 'add' ? args[args.indexOf('/d') + 1] : null
+    if (file === 'reg') {
+      const name = args[args.indexOf('/v') + 1]
+      if (command === 'add') state.runOnce.set(name, args[args.indexOf('/d') + 1])
+      else if (!state.runOnce.delete(name)) throw new Error('não existe')
+    }
     else if (command === '--dev-gaming') return devices
     else if (command === '--dev-list') return [...state.hidden].map((d) => `--dev-hide "${d}"\r\n`).join('')
     else if (command === '--cloak-state') return state.cloak ? '--cloak-on\r\n' : '--cloak-off\r\n'
@@ -40,7 +44,11 @@ it('esconde só o 8BitDo e diz à ponte como desfazer', () => {
   expect([...state.hidden]).toEqual([HID, USB])
   expect(state.cloak).toBe(true)
   // PC desligado com o controle escondido: o próximo login desliga o esconderijo
-  expect(state.runOnce).toBe('"C:\\HidHideCLI.exe" --cloak-off')
+  expect([...state.runOnce.values()]).toEqual([
+    '"C:\\HidHideCLI.exe" --cloak-off',
+    `"C:\\HidHideCLI.exe" --dev-unhide "${HID}"`,
+    `"C:\\HidHideCLI.exe" --dev-unhide "${USB}"`,
+  ])
 })
 
 it('mostrar desfaz mesmo depois de o app ter sido morto', () => {
@@ -49,17 +57,19 @@ it('mostrar desfaz mesmo depois de o app ter sido morto', () => {
   make().show()
   expect([...state.hidden]).toEqual([])
   expect(state.cloak).toBe(false)
-  expect(state.runOnce).toBe(null)
+  expect([...state.runOnce]).toEqual([])
   expect(existsSync(stateFile)).toBe(false)
 })
 
 it('não mexe no que a pessoa já tinha escondido nem desliga o esconderijo dela', () => {
   const { state, hidhide } = fake({ hidden: ['HID\\OUTRO', USB], cloak: true })
   expect(hidhide.hide()).toEqual([`--dev-unhide "${HID}"`])
+  // o esconderijo já era dela: o próximo login só tira o que o app pôs
+  expect([...state.runOnce.values()]).toEqual([`"C:\\HidHideCLI.exe" --dev-unhide "${HID}"`])
   hidhide.show()
   expect([...state.hidden]).toEqual(['HID\\OUTRO', USB])
   expect(state.cloak).toBe(true)
-  expect(state.runOnce).toBe(null)
+  expect([...state.runOnce]).toEqual([])
 })
 
 it('esconder duas vezes não perde o que desfazer', () => {

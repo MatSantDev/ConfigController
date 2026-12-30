@@ -22,6 +22,13 @@ static class Bridge
     [StructLayout(LayoutKind.Sequential)]
     struct Vibration { public ushort left, right; }
 
+    // o XINPUT_CAPABILITIES ocupa 20 bytes; o fabricante vem logo depois
+    [StructLayout(LayoutKind.Explicit, Size = 32)]
+    struct Capabilities { [FieldOffset(20)] public ushort vendor; }
+
+    // sem nome na DLL (ordinal 108), a mesma que o SDL usa
+    [DllImport("xinput1_4.dll", EntryPoint = "#108")]
+    static extern int XInputGetCapabilitiesEx(int one, int i, int flags, out Capabilities c);
     [DllImport("xinput1_4.dll")]
     static extern int XInputGetState(int i, out State s);
     [DllImport("xinput1_4.dll")]
@@ -88,6 +95,18 @@ static class Bridge
         XInputSetState(slot, ref v);
     }
 
+    static int Vendor(int i)
+    {
+        State s;
+        if (XInputGetState(i, out s) != 0) return -1;
+        try
+        {
+            Capabilities c;
+            return XInputGetCapabilitiesEx(1, i, 0, out c) == 0 ? c.vendor : 0;
+        }
+        catch (EntryPointNotFoundException) { return 0; }
+    }
+
     static void Run()
     {
         // sem isto o Sleep curto do Windows dura uns 15 ms
@@ -105,8 +124,7 @@ static class Bridge
                     if (pad == null)
                     {
                         // o real é escolhido antes de o virtual existir, para um não ser lido como o outro
-                        real = -1;
-                        for (var i = 0; i < 4 && real < 0; i++) if (XInputGetState(i, out s) == 0) real = i;
+                        real = Mapping.Pick(new[] { Vendor(0), Vendor(1), Vendor(2), Vendor(3) });
                         if (real < 0) { Thread.Sleep(500); continue; }
                         var slot = real;
                         pad = client.CreateXbox360Controller();

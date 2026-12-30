@@ -3,7 +3,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 
-export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {} }) {
+const BLOCKED_MS = 3_000
+const BLOCKED_TIMES = 3
+
+export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {}, now = Date.now }) {
   let on = false
   try {
     on = JSON.parse(readFileSync(file, 'utf8')).on === true
@@ -12,6 +15,9 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   let status = 'off'
   let missing = []
   let message
+  // controle que some assim que é escondido: o HidHide está barrando a própria ponte
+  let hiddenAt = 0
+  let drops = 0
 
   const state = () => ({ on, status, missing, ...(message ? { message } : {}) })
 
@@ -48,17 +54,21 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
       try {
         const undo = hidhide.hide()
         child.stdin.write(['limpo', ...undo.map((args) => `desfaz ${args}`), ''].join('\n'))
+        hiddenAt = now()
         update('active')
       } catch (error) {
         fail(error.message)
       }
     } else if (line === 'esperando') {
+      if (status === 'active') drops = now() - hiddenAt < BLOCKED_MS ? drops + 1 : 0
+      if (drops >= BLOCKED_TIMES) return fail('O HidHide está escondendo o controle também da ponte. Desliguei a função.')
       child.stdin.write('limpo\n')
       if (show()) update('waiting')
     } else if (line.startsWith('erro ')) message = line.slice(5)
   }
 
   function connect() {
+    drops = 0
     missing = [...(vigem() ? [] : ['vigem']), ...(hidhide.installed() ? [] : ['hidhide'])]
     if (missing.length) return update('missing')
     try {

@@ -2,6 +2,14 @@
 static class Mapping
 {
     public const ushort Dpad = 0x000F;
+    public const int Vendor8BitDo = 0x2DC8;
+
+    // vendors: o fabricante em cada posição do XInput, -1 se vazia. Sem 8BitDo na lista vale o primeiro.
+    public static int Pick(int[] vendors)
+    {
+        var ours = System.Array.IndexOf(vendors, Vendor8BitDo);
+        return ours >= 0 ? ours : System.Array.FindIndex(vendors, v => v >= 0);
+    }
 
     public static void Stick(ushort buttons, short lx, short ly, out short x, out short y)
     {
