@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('desktop', {
   running: () => ipcRenderer.invoke('running'),
   dpadStick: () => ipcRenderer.invoke('dpad-stick'),
   setDpadStick: (on) => ipcRenderer.invoke('set-dpad-stick', on),
+  tuneVirtual: (patch) => ipcRenderer.invoke('tune-virtual', patch),
+  virtualAxes: () => ipcRenderer.invoke('virtual-axes'),
   battery: () => ipcRenderer.invoke('battery'),
   diary: () => ipcRenderer.invoke('diary'),
 })

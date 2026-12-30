@@ -53,3 +53,11 @@ describe('biblioteca de perfis', () => {
     expect(out.slots[1].macros.total_cnt).toBe(1)
   })
 })
+
+it('guarda os ajustes do controle virtual e recusa valor fora da faixa', () => {
+  const blank = ConfigRecord.fromBytes(new Uint8Array(CFG_SIZE))
+  const { macros: _, ...slot } = defaultSlot(blank.toDoc(), 0, 'x').slots[0]
+  const profile = { name: 'Corrida', mode: 2, slot, virtual: { dpad: true, lx: 0, ly: 15, rx: 0, ry: 0 } }
+  expect(parseLibrary(serializeLibrary([profile]))[0]!.virtual).toEqual(profile.virtual)
+  expect(() => parseLibrary(serializeLibrary([{ ...profile, virtual: { ...profile.virtual, ly: 80 } }]))).toThrow('Corrida')
+})

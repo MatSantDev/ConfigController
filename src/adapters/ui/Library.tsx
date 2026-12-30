@@ -6,6 +6,7 @@ import { gamepadModeName } from '../../domain/values'
 import { download } from './download'
 import { Switch } from './editor/shared'
 import { profileStore } from './library-store'
+import { useVirtual } from './useVirtual'
 
 // igualdade por conteúdo: a ordem dos campos muda entre o controle e um arquivo importado
 function same(a: unknown, b: unknown): boolean {
@@ -28,6 +29,9 @@ interface Props {
 
 export function LibraryCard({ slot, target, mode, macroCount, readMacros, onApply }: Props) {
   const list = profileStore.use()
+  const { desktop, state } = useVirtual()
+  // só com a chave ligada os ajustes são deste perfil; senão fica o que a cópia já tinha
+  const virtualFor = (saved?: SavedProfile) => (state?.on ? state.settings : saved?.virtual)
   const [withMacros, setWithMacros] = useState(true)
   // null = acompanha o nome do perfil aberto
   const [typed, setName] = useState<string | null>(null)
@@ -49,7 +53,8 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
     const { macros: _, ...rest } = slot
     const macros = withMacros && macroCount ? await readMacros() : []
     if (!macros) return
-    add(serializeLibrary([{ name: name.trim(), mode, slot: rest, ...(macros.length ? { macros } : {}) }]))
+    const virtual = virtualFor(list.find((p) => p.name === name.trim()))
+    add(serializeLibrary([{ name: name.trim(), mode, slot: rest, ...(macros.length ? { macros } : {}), ...(virtual ? { virtual } : {}) }]))
   }
 
   async function pick(file: File | undefined) {
@@ -59,7 +64,7 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
   const { macros: _, ...settings } = slot
   const entry = list.find((p) => p.name === name.trim())
   // com macros não dá para afirmar que a cópia está em dia: lê-las exige o controle
-  const upToDate = !!entry && entry.mode === mode && !entry.macros && !(withMacros && macroCount) &&
+  const upToDate = !!entry && entry.mode === mode && !entry.macros && !(withMacros && macroCount) && same(entry.virtual, virtualFor(entry)) &&
     same({ ...entry.slot, name: '' }, { ...settings, name: '' })
   return (
     <section className="card" aria-labelledby="library-title">
@@ -77,7 +82,7 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
           <li key={p.name}>
             <span translate="no">{p.name}</span>
             {p.macros && <small className="inline">{p.macros.length === 1 ? '1 macro' : `${p.macros.length} macros`}</small>}
-            <button type="button" disabled={p.mode !== mode} aria-label={`Aplicar ${p.name}`} onClick={() => onApply(p)}>{`Aplicar no ${target}`}</button>
+            <button type="button" disabled={p.mode !== mode} aria-label={`Aplicar ${p.name}`} onClick={() => { onApply(p); if (p.virtual) void desktop?.tuneVirtual?.(p.virtual) }}>{`Aplicar no ${target}`}</button>
             <button type="button" aria-label={`${removing === p.name ? 'Confirmar: apagar' : 'Apagar'} ${p.name}`}
               onClick={() => { if (removing === p.name) profileStore.remove(p); setRemoving(removing === p.name ? null : p.name) }}>
               {removing === p.name ? 'Confirmar' : 'Apagar'}

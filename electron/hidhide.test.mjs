@@ -13,7 +13,7 @@ const gaming = JSON.stringify([
 ])
 
 // um HidHide de mentira que guarda o que o app manda
-function fake({ hidden = [], cloak = false, devices = gaming } = {}) {
+function fake({ hidden = [], cloak = false, devices = gaming, pnputil = '' } = {}) {
   const state = { hidden: new Set(hidden), cloak, runOnce: new Map(), apps: [] }
   const run = (file, args) => {
     const [command, value] = args
@@ -22,6 +22,7 @@ function fake({ hidden = [], cloak = false, devices = gaming } = {}) {
       if (command === 'add') state.runOnce.set(name, args[args.indexOf('/d') + 1])
       else if (!state.runOnce.delete(name)) throw new Error('não existe')
     }
+    else if (file === 'pnputil') return pnputil
     else if (command === '--dev-gaming') return devices
     else if (command === '--dev-list') return [...state.hidden].map((d) => `--dev-hide "${d}"\r\n`).join('')
     else if (command === '--cloak-state') return state.cloak ? '--cloak-on\r\n' : '--cloak-off\r\n'
@@ -85,4 +86,15 @@ it('sem o controle na lista, avisa e não esconde nada', () => {
   const { state, hidhide } = fake({ devices: '[]' })
   expect(() => hidhide.hide()).toThrow('controle')
   expect(state.cloak).toBe(false)
+})
+
+// visto no controle real: o HidHideCLI não diz qual é a interface XInput, e sem ela o jogo continua lendo o controle
+it('esconde também a interface XInput, que o HidHideCLI não informa', () => {
+  const XUSB = 'USB\\VID_2DC8&PID_310B&MI_00\\7&37d705a3&0&0000'
+  const pnputil = `ID da Instância:    ${XUSB}\r\nNome da Classe:     XnaComposite\r\n\r\nID da Instância:    USB\\VID_045E&PID_028E\\01\r\n`
+  const { state, hidhide } = fake({ pnputil })
+  expect(hidhide.hide()).toContain(`--dev-unhide "${XUSB}"`)
+  expect([...state.hidden]).toEqual([HID, USB, XUSB])
+  hidhide.show()
+  expect([...state.hidden]).toEqual([])
 })

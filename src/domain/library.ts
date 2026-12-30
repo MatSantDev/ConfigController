@@ -5,6 +5,7 @@ import { validMacro, type SavedMacro } from './macro-library'
 import { XINPUT_MODE, planMacro } from './macros'
 import { CFG_SIZE } from './packet'
 import { defaultSlot } from './record'
+import { isVirtual, type Virtual } from './virtual'
 
 // macro de um perfil: o lugar dela, de 0 a 3, e o conteúdo
 export type ProfileMacro = SavedMacro & { index: number }
@@ -16,6 +17,8 @@ export interface SavedProfile {
   slot: SavedSlot
   // ausente = salvo sem macros: ao aplicar, ficam as do destino
   macros?: ProfileMacro[]
+  // ajustes do controle virtual; ausente = o perfil não mexe neles
+  virtual?: Virtual
 }
 
 const FORMAT = 'ultimate2-perfis-1'
@@ -37,6 +40,7 @@ function valid(p: SavedProfile): boolean {
   const doc = defaultSlot(blank.toDoc(), 0, 'x')
   const { macros: _, ...model } = doc.slots[0]
   if (typeof p?.name !== 'string' || !p.name || p.name.length > 16 || typeof p.mode !== 'number' || !sameShape(p.slot, model)) return false
+  if (p.virtual !== undefined && !isVirtual(p.virtual)) return false
   try {
     blank.withChanges(applySlot(doc, p.slot, 0, p.name))
     if (p.macros !== undefined) {

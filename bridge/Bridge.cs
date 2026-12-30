@@ -3,8 +3,9 @@
 // desfazer, para o controle voltar mesmo se o app cair: o fim da entrada padrão encerra e desfaz.
 //
 //   uso: bridge.exe <HidHideCLI.exe>
-//   saída: "esperando" | "ligado" | "erro <mensagem>"
-//   entrada: "desfaz <argumentos do HidHideCLI>" | "limpo"
+//   saída: "esperando" | "ligado" | "ligado religar" (virtual atrás do real) | "erro <mensagem>"
+//   saída: "eixos <lx> <ly> <rx> <ry> <botões>" do controle real, para o desenho da tela
+//   entrada: "desfaz <argumentos do HidHideCLI>" | "limpo" | "ajuste <direcional 0|1> <lx> <ly> <rx> <ry>"
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -38,6 +39,8 @@ static class Bridge
 
     static readonly List<string> undo = new List<string>();
     static volatile bool closed;
+    // direcional ligado e a zona morta de cada eixo, em %
+    static volatile int[] tune = { 1, 0, 0, 0, 0 };
 
     static int Main(string[] args)
     {
@@ -64,6 +67,12 @@ static class Bridge
         string line;
         while ((line = Console.ReadLine()) != null)
         {
+            if (line.StartsWith("ajuste "))
+            {
+                var parts = line.Substring(7).Split(' ');
+                if (parts.Length == 5) tune = Array.ConvertAll(parts, int.Parse);
+                continue;
+            }
             lock (undo)
             {
                 if (line.StartsWith("desfaz ")) undo.Add(line.Substring(7));
@@ -107,64 +116,106 @@ static class Bridge
         catch (EntryPointNotFoundException) { return 0; }
     }
 
+    // o virtual nasce antes de o real ser escolhido: quem chega primeiro ao XInput é o jogador 1
+    static IXbox360Controller Plug(ViGEmClient client, FeedbackReceivedHandler feedback, out int own)
+    {
+        var pad = client.CreateXbox360Controller();
+        pad.AutoSubmitReport = false;
+        pad.FeedbackReceived += feedback.Handle;
+        pad.Connect();
+        own = -1;
+        // o Windows leva um instante para dar o lugar
+        for (var i = 0; i < 30 && own < 0; i++)
+        {
+            Thread.Sleep(100);
+            try { own = pad.UserIndex; }
+            catch (Exception) { }
+        }
+        return pad;
+    }
+
+    class FeedbackReceivedHandler
+    {
+        public volatile int Real = -1;
+        public void Handle(object sender, Xbox360FeedbackReceivedEventArgs e)
+        {
+            var slot = Real;
+            if (slot >= 0) Rumble(slot, e.LargeMotor, e.SmallMotor);
+        }
+    }
+
     static void Run()
     {
         // sem isto o Sleep curto do Windows dura uns 15 ms
         timeBeginPeriod(1);
         using (var client = new ViGEmClient())
         {
-            IXbox360Controller pad = null;
-            var real = -1;
+            var feedback = new FeedbackReceivedHandler();
+            int own;
+            var pad = Plug(client, feedback, out own);
             Console.WriteLine("esperando");
+            var reported = "";
+            var since = Stopwatch.StartNew();
             try
             {
                 while (!closed)
                 {
                     State s;
-                    if (pad == null)
+                    var real = feedback.Real;
+                    if (real < 0)
                     {
-                        // o real é escolhido antes de o virtual existir, para um não ser lido como o outro
-                        real = Mapping.Pick(new[] { Vendor(0), Vendor(1), Vendor(2), Vendor(3) });
+                        real = Mapping.Pick(new[] { Vendor(0), Vendor(1), Vendor(2), Vendor(3) }, own);
                         if (real < 0) { Thread.Sleep(500); continue; }
-                        var slot = real;
-                        pad = client.CreateXbox360Controller();
-                        pad.AutoSubmitReport = false;
-                        pad.FeedbackReceived += (sender, e) => Rumble(slot, e.LargeMotor, e.SmallMotor);
-                        pad.Connect();
-                        Console.WriteLine("ligado");
+                        feedback.Real = real;
+                        // atrás do real o jogo trata o virtual como jogador 2: só religando o controle
+                        Console.WriteLine(own > real ? "ligado religar" : "ligado");
                     }
                     if (XInputGetState(real, out s) != 0)
                     {
-                        pad.Disconnect();
-                        pad = null;
+                        feedback.Real = -1;
+                        pad.ResetReport();
+                        pad.SubmitReport();
+                        // com o real fora, o virtual é recriado para pegar o lugar 1 antes de ele voltar
+                        if (own > 0)
+                        {
+                            pad.Disconnect();
+                            Thread.Sleep(1000);
+                            pad = Plug(client, feedback, out own);
+                        }
                         Console.WriteLine("esperando");
-                        // o virtual demora a sumir da lista: procurar já poderia pegar ele mesmo
-                        Thread.Sleep(1000);
                         continue;
                     }
                     Copy(s, pad);
+                    if (since.ElapsedMilliseconds >= 30)
+                    {
+                        var axes = "eixos " + s.lx + " " + s.ly + " " + s.rx + " " + s.ry + " " + s.buttons;
+                        if (axes != reported) Console.WriteLine(reported = axes);
+                        since.Restart();
+                    }
                     Thread.Sleep(4);
                 }
             }
             finally
             {
-                if (real >= 0) Rumble(real, 0, 0);
-                if (pad != null) pad.Disconnect();
+                if (feedback.Real >= 0) Rumble(feedback.Real, 0, 0);
+                pad.Disconnect();
             }
         }
     }
 
     static void Copy(State s, IXbox360Controller pad)
     {
+        var now = tune;
+        var dpad = now[0] != 0;
         short x, y;
-        Mapping.Stick(s.buttons, s.lx, s.ly, out x, out y);
-        pad.SetButtonsFull((ushort)(s.buttons & ~Mapping.Dpad));
+        Mapping.Stick(s.buttons, dpad, Mapping.Axis(s.lx, now[1]), Mapping.Axis(s.ly, now[2]), out x, out y);
+        pad.SetButtonsFull((ushort)(dpad ? s.buttons & ~Mapping.Dpad : s.buttons));
         pad.SetSliderValue(Xbox360Slider.LeftTrigger, s.lt);
         pad.SetSliderValue(Xbox360Slider.RightTrigger, s.rt);
         pad.SetAxisValue(Xbox360Axis.LeftThumbX, x);
         pad.SetAxisValue(Xbox360Axis.LeftThumbY, y);
-        pad.SetAxisValue(Xbox360Axis.RightThumbX, s.rx);
-        pad.SetAxisValue(Xbox360Axis.RightThumbY, s.ry);
+        pad.SetAxisValue(Xbox360Axis.RightThumbX, Mapping.Axis(s.rx, now[3]));
+        pad.SetAxisValue(Xbox360Axis.RightThumbY, Mapping.Axis(s.ry, now[4]));
         pad.SubmitReport();
     }
 }

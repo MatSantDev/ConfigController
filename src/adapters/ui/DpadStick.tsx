@@ -1,39 +1,36 @@
-// Direcional como analógico esquerdo: quem faz é o programa do Windows; aqui só o botão e a situação.
+// Controle virtual: quem faz é o programa do Windows; aqui os botões, a situação e o desenho ao vivo.
 import { useEffect, useState } from 'react'
-import { Switch } from './editor/shared'
+import { AXIS_MAX, axis, type Virtual } from '../../domain/virtual'
+import { SIDES, Slider, Switch } from './editor/shared'
+import { StickZone } from './StickZone'
+import { useGamepad } from './useGamepad'
+import { useVirtual } from './useVirtual'
 
 const DRIVERS = {
   vigem: ['ViGEmBus', 'https://github.com/nefarius/ViGEmBus/releases/latest'],
   hidhide: ['HidHide', 'https://github.com/nefarius/HidHide/releases/latest'],
 } as const
 
+const AXES = [['y', 'andando para os lados, ignorar cima/baixo até'], ['x', 'andando para cima/baixo, ignorar os lados até']] as const
+
 export function DpadStick() {
-  const [state, setState] = useState<DpadStickState | null>(null)
-  const desktop = window.desktop?.dpadStick ? window.desktop : null
-
-  useEffect(() => {
-    if (!desktop) return
-    let stop = false
-    // a bandeja também liga e desliga, e o controle pode sumir a qualquer hora
-    const look = () => void desktop.dpadStick!().then((next) => { if (!stop) setState(next) }, () => {})
-    look()
-    const timer = setInterval(look, 1000)
-    return () => {
-      stop = true
-      clearInterval(timer)
-    }
-  }, [desktop])
-
+  const { desktop, state, setState } = useVirtual()
   if (!desktop || !state) return null
+  const tune = (patch: Partial<Virtual>) => {
+    // o controle da tela responde na hora; a resposta do app confirma
+    setState({ ...state, settings: { ...state.settings, ...patch } })
+    void desktop.tuneVirtual!(patch).then(setState, () => {})
+  }
   return (
     <div className="cards">
       <section className="card">
-        <h3>Direcional como analógico</h3>
-        <Switch label="Direcional como analógico esquerdo" checked={state.on}
+        <h3>Controle virtual</h3>
+        <Switch label="Controle virtual" checked={state.on}
           onChange={(on) => void desktop.setDpadStick!(on).then(setState, () => {})} />
-        <p className="hint">Segure o direcional para mover o analógico. Funciona com o app aberto (pode ficar na bandeja).</p>
+        <p className="hint">O jogo recebe um controle virtual, com os ajustes abaixo. Funciona com o app aberto (pode ficar na bandeja).</p>
         {state.status === 'waiting' && <p className="hint">Esperando o controle no modo XInput.</p>}
-        {state.status === 'active' && <p className="hint">Ligado: o jogo recebe um controle virtual e o real fica escondido.</p>}
+        {state.status === 'active' && <p className="hint">Ligado: o jogo recebe o virtual e o real fica escondido.</p>}
+        {state.reconnect && <p className="warn">Desligue e ligue o controle uma vez: agora o jogo vê o virtual como jogador 2. Se o jogo já estiver aberto, reabra.</p>}
         {state.status === 'error' && <p className="warn">{state.message}</p>}
         {state.status === 'missing' && (
           <p className="warn">
@@ -44,7 +41,64 @@ export function DpadStick() {
             . Depois de instalar, reinicie o PC e ligue de novo.
           </p>
         )}
+        {state.on && <Tuning settings={state.settings} active={state.status === 'active'} fromGame={state.fromGame} tune={tune} />}
       </section>
     </div>
   )
+}
+
+interface TuningProps { settings: Virtual; active: boolean; fromGame?: boolean; tune: (patch: Partial<Virtual>) => void }
+
+function Tuning({ settings, active, fromGame, tune }: TuningProps) {
+  const { snapshot } = useGamepad()
+  const axes = useAxes(active)
+  return (
+    <>
+      {fromGame && <p className="hint">Valendo os ajustes do perfil do jogo aberto. O que mudar aqui vale só até ele fechar.</p>}
+      <label className="switch">
+        <input type="checkbox" checked={settings.dpad} onChange={(e) => tune({ dpad: e.target.checked })} />
+        <span>Direcional como analógico esquerdo</span>
+      </label>
+      {SIDES.map(([side, letter, name]) => {
+        const at = side === 'left' ? 0 : 2
+        // com a ponte ligada o navegador pode estar lendo o virtual: a posição real vem dela
+        const real = active && axes
+          ? [axes[at]! / 32767, axes[at + 1]! / 32767] as const
+          : [snapshot[side].x, -snapshot[side].y] as const
+        const zone = { x: side === 'left' ? settings.lx : settings.rx, y: side === 'left' ? settings.ly : settings.ry }
+        const game: [number, number] = [axis(real[0], zone.x), axis(real[1], zone.y)]
+        const pressed = active && axes && side === 'left' && settings.dpad ? axes[4]! : 0
+        if (pressed & 12) game[0] = pressed & 4 ? -1 : 1
+        if (pressed & 3) game[1] = pressed & 1 ? 1 : -1
+        return (
+          <div key={side}>
+            <h4>{`Analógico ${name}`}</h4>
+            <StickZone real={real} game={game} x={zone.x} y={zone.y} />
+            {AXES.map(([a, text]) => {
+              const key = `${letter.toLowerCase()}${a}` as 'lx' | 'ly' | 'rx' | 'ry'
+              const label = `${name[0]!.toUpperCase()}${name.slice(1)}: ${text}`
+              return <Slider key={key} id={`virtual-${key}`} label={label} max={AXIS_MAX} value={settings[key]} changed={false}
+                onChange={(v) => tune({ [key]: Math.min(AXIS_MAX, Math.max(0, Math.round(v) || 0)) })} />
+            })}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+// onde o controle real está, informado pela ponte: lx, ly, rx, ry e botões
+function useAxes(active: boolean) {
+  const [axes, setAxes] = useState<number[] | null>(null)
+  useEffect(() => {
+    const read = window.desktop?.virtualAxes
+    if (!active || !read) return setAxes(null)
+    let stop = false
+    const timer = setInterval(() => void read().then((next) => { if (!stop) setAxes(next) }, () => {}), 33)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [active])
+  return axes
 }

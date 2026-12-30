@@ -107,9 +107,19 @@ compilada por `npm run bridge` com o `csc.exe` do Windows (**só C# 5**) e vai p
 `resources/bridge`. `electron/dpad-stick.mjs` conversa com ela por linhas e manda o `hidhide.mjs` esconder o
 controle real só enquanto o virtual existe.
 
+O virtual nasce antes de o real ser escolhido, porque o jogo trata como jogador 1 quem chegou primeiro ao
+XInput, e esconder o real não libera o lugar dele. Com o controle já ligado, o cartão pede para religá-lo.
+Desligado depois de um tempo de uso, ele continua escondido até a função ser desligada ou o app sair, para
+voltar sem o jogo vê-lo.
+
 O controle não pode sumir: o que foi escondido é anotado antes em `escondido.json`; a ponte desfaz sozinha se
 a entrada dela fechar; o app desfaz ao sair e ao abrir; e uma entrada `RunOnce` desliga o esconderijo no
 próximo login se o PC tiver desligado no meio. Só se desfaz o que o app pôs.
+
+Com o virtual ligado, `lx`, `ly`, `rx` e `ry` (0 a 50%) são a zona morta de cada eixo, feita na ponte
+(`Mapping.Axis`; a mesma conta está em `src/domain/virtual.ts` para o desenho). Mudam sem reconectar. O
+`SavedProfile.virtual` leva os ajustes; o do jogo aberto vale por cima, só na memória. A ponte informa a
+posição do controle real em linhas `eixos`, porque o navegador pode estar lendo o virtual.
 
 ## Dados guardados na tela
 

@@ -155,7 +155,7 @@ function ask(script) {
 }
 
 // os nomes vêm da tela; guardados aqui para continuar vigiando com a janela fechada
-function watchGames() {
+function watchGames(onVirtual) {
   const file = join(app.getPath('userData'), 'jogos.json')
   let names = []
   try {
@@ -170,6 +170,7 @@ function watchGames() {
   ipcMain.handle('diary', () => diary.list())
   app.on('before-quit', diary.flush)
   const watcher = createGameWatcher({
+    onVirtual,
     onSeen: diary.seen,
     names: () => names,
     processes: listProcesses,
@@ -196,7 +197,10 @@ function dpadStick() {
     appExe: process.execPath,
     vigem: () => existsSync(join(process.env.SystemRoot ?? '', 'System32', 'drivers', 'ViGEmBus.sys')),
     onChange: () => tray.render(),
+    onIgnored: () => tray.notify('Controle virtual desligado', 'O perfil do jogo pede ajustes do controle virtual. Ligue a chave para usá-los.'),
   })
+  ipcMain.handle('tune-virtual', (_event, patch) => dpad.tune(patch))
+  ipcMain.handle('virtual-axes', () => dpad.axes())
   ipcMain.handle('dpad-stick', () => dpad.state())
   ipcMain.handle('set-dpad-stick', (_event, on) => dpad.set(on))
   // saindo, o controle volta antes de o processo morrer
@@ -216,7 +220,7 @@ else {
     Menu.setApplicationMenu(null)
     let dpad = null
     const dpadItems = () => dpad ? [{
-      label: 'Direcional como analógico esquerdo', type: 'checkbox', checked: dpad.state().on,
+      label: 'Controle virtual', type: 'checkbox', checked: dpad.state().on,
       click: (item) => dpad.set(item.checked),
     }] : []
     tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems, extras: dpadItems })
@@ -230,7 +234,7 @@ else {
       tray.render()
     }
     if (!hiddenStart(process.argv)) createWindow()
-    watchGames()
+    watchGames((virtual) => dpad?.game(virtual))
     answerGamesTab()
     ipcMain.handle('battery', () => tray.battery())
   })

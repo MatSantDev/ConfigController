@@ -26,7 +26,9 @@ export function createHidHide({ cli, stateFile, run }) {
     const paths = devices
       .filter((d) => d.present && VENDOR.test(d.deviceInstancePath))
       .flatMap((d) => [d.deviceInstancePath, d.xusbDeviceInstancePath, d.baseContainerDeviceInstancePath])
-    return [...new Set(paths.filter(Boolean))]
+    // o XInput (o que os jogos leem) é outro dispositivo, que o HidHideCLI não informa: sem ele o real continua à vista
+    const xinput = run('pnputil', ['/enum-devices', '/class', 'XnaComposite', '/connected']).match(/USB\\VID_2DC8\S*/gi) ?? []
+    return [...new Set([...paths, ...xinput].filter(Boolean))]
   }
 
   return {

@@ -19,7 +19,7 @@ export function nextGame(state, running, listed) {
 // voltas de 5 s entre duas tentativas sem controle
 const RETRY_TICKS = 6
 
-export function createGameWatcher({ names, processes, apply, restore, notify, onSeen = () => {} }) {
+export function createGameWatcher({ names, processes, apply, restore, notify, onSeen = () => {}, onVirtual = () => {} }) {
   // o perfil que estava ativo antes do primeiro jogo; null = nada a devolver
   let back = null
   let state = { seen: [], pending: null }
@@ -55,6 +55,8 @@ export function createGameWatcher({ names, processes, apply, restore, notify, on
     } catch (error) {
       console.error(error)
     }
+    // fechados os jogos, voltam os ajustes do controle virtual
+    if (!state.seen.length) onVirtual(null)
     if (!state.seen.length && back !== null) return giveBack()
     for (const name of warned) if (!state.seen.includes(name)) warned.delete(name)
     const exe = state.pending
@@ -78,6 +80,7 @@ export function createGameWatcher({ names, processes, apply, restore, notify, on
     }
     warned.delete(exe)
     if (state.pending === exe) state = { ...state, pending: null }
+    if (result.virtual) onVirtual(result.virtual)
     if (!result.written) return
     needsBackup = false
     // 2 = o próprio perfil dos jogos: não há para onde voltar

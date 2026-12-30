@@ -6,9 +6,10 @@ import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { createDpadStick } from './dpad-stick.mjs'
 
+const ZERO = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 }
 const UNDO = ['--dev-unhide "HID\\X"', '--cloak-off']
 
-function setup({ saved, installed = true, vigem = true, inverted = false, hideFails = false } = {}) {
+function setup({ saved, installed = true, vigem = true, inverted = false, hideFails = false, onIgnored } = {}) {
   const clock = { now: 0 }
   const file = join(mkdtempSync(join(tmpdir(), 'dpad-')), 'direcional.json')
   if (saved !== undefined) writeFileSync(file, JSON.stringify(saved))
@@ -35,7 +36,7 @@ function setup({ saved, installed = true, vigem = true, inverted = false, hideFa
     children.push(child)
     return child
   }
-  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem, now: () => clock.now })
+  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem, onIgnored, now: () => clock.now })
   const say = async (line) => {
     children.at(-1).stdout.write(`${line}\r\n`)
     await new Promise((resolve) => setImmediate(resolve))
@@ -46,7 +47,7 @@ function setup({ saved, installed = true, vigem = true, inverted = false, hideFa
 it('vem desligado e não liga a ponte, mas desfaz o que sobrou de antes', () => {
   const { dpad, calls, children } = setup()
   dpad.start()
-  expect(dpad.state()).toEqual({ on: false, status: 'off', missing: [] })
+  expect(dpad.state()).toEqual({ on: false, status: 'off', missing: [], settings: ZERO })
   expect(calls).toEqual(['show'])
   expect(children).toHaveLength(0)
 })
@@ -54,7 +55,7 @@ it('vem desligado e não liga a ponte, mas desfaz o que sobrou de antes', () => 
 it('ligado, libera o app e a ponte, e só esconde quando o controle virtual existe', async () => {
   const { dpad, calls, children, say, saved } = setup()
   expect(dpad.set(true).status).toBe('waiting')
-  expect(saved()).toEqual({ on: true })
+  expect(saved()).toEqual({ on: true, ...ZERO })
   expect(children[0].args).toEqual(['bridge.exe', 'cli.exe'])
   expect(calls).toEqual(['show', 'allow bridge.exe', 'allow app.exe'])
   await say('esperando')
@@ -62,7 +63,7 @@ it('ligado, libera o app e a ponte, e só esconde quando o controle virtual exis
   await say('ligado')
   expect(dpad.state().status).toBe('active')
   expect(calls).toContain('hide')
-  expect(children[0].sent).toBe(`limpo\nlimpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
+  expect(children[0].sent).toBe(`ajuste 1 0 0 0 0\nlimpo\nlimpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
 })
 
 it('controle desligado: espera e não deixa nada escondido', async () => {
@@ -150,4 +151,83 @@ it('desligar o controle depois de um tempo de uso não conta como bloqueio', asy
     await say('esperando')
   }
   expect(dpad.state().status).toBe('waiting')
+})
+
+it('controle desligado depois de um tempo continua escondido, para voltar já escondido', async () => {
+  const { dpad, calls, children, clock, say } = setup()
+  dpad.set(true)
+  await say('ligado')
+  clock.now += 60_000
+  calls.length = 0
+  const before = children[0].sent
+  await say('esperando')
+  expect(dpad.state().status).toBe('waiting')
+  expect(calls).toEqual([])
+  // a ponte continua sabendo desfazer
+  expect(children[0].sent).toBe(before)
+})
+
+it('virtual atrás do real: pede para religar o controle, e o aviso some depois', async () => {
+  const { dpad, clock, say } = setup()
+  dpad.set(true)
+  await say('ligado religar')
+  expect(dpad.state()).toMatchObject({ status: 'active', reconnect: true })
+  clock.now += 60_000
+  await say('esperando')
+  await say('ligado')
+  expect(dpad.state().status).toBe('active')
+  expect(dpad.state().reconnect).toBeUndefined()
+})
+
+const last = (child) => child.sent.trim().split('\n').filter((line) => line.startsWith('ajuste')).at(-1)
+
+it('mudar um ajuste vale na hora, fica guardado e não reconecta', () => {
+  const { dpad, children, saved } = setup()
+  dpad.set(true)
+  expect(dpad.tune({ ly: 15 }).settings).toEqual({ ...ZERO, ly: 15 })
+  expect(last(children[0])).toBe('ajuste 1 0 15 0 0')
+  expect(saved()).toEqual({ on: true, ...ZERO, ly: 15 })
+  expect(children).toHaveLength(1)
+})
+
+it('arquivo antigo ou com valor estranho não quebra', () => {
+  expect(setup({ saved: { on: true } }).dpad.state().settings).toEqual(ZERO)
+  expect(setup({ saved: { on: true, ly: 900, lx: -3, rx: 'x', ry: 7.6, dpad: 'não' } }).dpad.state().settings).toEqual({ ...ZERO, ly: 50, ry: 8 })
+})
+
+it('os ajustes do jogo valem por cima e somem ao fechar, sem gravar no disco', () => {
+  const { dpad, children, saved } = setup()
+  dpad.set(true)
+  dpad.tune({ ly: 10 })
+  dpad.game({ ...ZERO, dpad: false, lx: 20 })
+  expect(dpad.state()).toMatchObject({ fromGame: true, settings: { dpad: false, lx: 20, ly: 0 } })
+  expect(last(children[0])).toBe('ajuste 0 20 0 0 0')
+  // mexer durante o jogo mexe só no do jogo
+  dpad.tune({ rx: 5 })
+  expect(saved().rx).toBe(0)
+  dpad.game(null)
+  expect(dpad.state().settings).toEqual({ ...ZERO, ly: 10 })
+  expect(dpad.state().fromGame).toBeUndefined()
+  expect(last(children[0])).toBe('ajuste 1 0 10 0 0')
+})
+
+it('perfil que pede ajuste com a chave desligada: avisa uma vez e não liga', () => {
+  const onIgnored = vi.fn()
+  const { dpad, children } = setup({ onIgnored })
+  dpad.game({ ...ZERO, ly: 10 })
+  dpad.game(null)
+  dpad.game({ ...ZERO, ly: 10 })
+  expect(onIgnored).toHaveBeenCalledTimes(1)
+  expect(dpad.state().on).toBe(false)
+  expect(children).toHaveLength(0)
+})
+
+it('guarda a posição do controle real que a ponte informa', async () => {
+  const { dpad, say } = setup()
+  dpad.set(true)
+  expect(dpad.axes()).toBeNull()
+  await say('ligado')
+  await say('eixos 100 -200 0 5 1')
+  expect(dpad.axes()).toEqual([100, -200, 0, 5, 1])
+  expect(dpad.state().status).toBe('active')
 })

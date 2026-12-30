@@ -5,11 +5,29 @@ import { createInterface } from 'node:readline'
 
 const BLOCKED_MS = 3_000
 const BLOCKED_TIMES = 3
+const ZERO = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 }
 
-export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {}, now = Date.now }) {
+// só entra valor do formato certo; o resto fica como estava
+function clean(patch, base) {
+  const out = { ...base }
+  if (typeof patch?.dpad === 'boolean') out.dpad = patch.dpad
+  for (const key of ['lx', 'ly', 'rx', 'ry']) {
+    if (Number.isFinite(patch?.[key])) out[key] = Math.min(50, Math.max(0, Math.round(patch[key])))
+  }
+  return out
+}
+
+export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {}, onIgnored = () => {}, now = Date.now }) {
   let on = false
+  // os ajustes da pessoa e, por cima, os do perfil do jogo aberto (só na memória)
+  let base = ZERO
+  let override = null
+  let ignored = false
+  let axes = null
   try {
-    on = JSON.parse(readFileSync(file, 'utf8')).on === true
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    on = saved.on === true
+    base = clean(saved, ZERO)
   } catch {}
   let child = null
   let status = 'off'
@@ -18,8 +36,17 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   // controle que some assim que é escondido: o HidHide está barrando a própria ponte
   let hiddenAt = 0
   let drops = 0
+  // o virtual ficou atrás do real: o jogo o trata como jogador 2 até o controle ser religado
+  let second = false
 
-  const state = () => ({ on, status, missing, ...(message ? { message } : {}) })
+  const settings = () => override ?? base
+  const save = () => writeFileSync(file, JSON.stringify({ on, ...base }))
+  function send() {
+    const { dpad, lx, ly, rx, ry } = settings()
+    child?.stdin.write(`ajuste ${dpad ? 1 : 0} ${lx} ${ly} ${rx} ${ry}\n`)
+  }
+
+  const state = () => ({ on, status, missing, settings: settings(), ...(override ? { fromGame: true } : {}), ...(message ? { message } : {}), ...(second && status === 'active' ? { reconnect: true } : {}) })
 
   function update(next, text) {
     status = next
@@ -50,7 +77,12 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   }
 
   function read(line) {
-    if (line === 'ligado') {
+    if (line.startsWith('eixos ')) {
+      axes = line.slice(6).split(' ').map(Number)
+      return
+    }
+    if (line === 'ligado' || line === 'ligado religar') {
+      second = line !== 'ligado'
       try {
         const undo = hidhide.hide()
         child.stdin.write(['limpo', ...undo.map((args) => `desfaz ${args}`), ''].join('\n'))
@@ -60,7 +92,12 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
         fail(error.message)
       }
     } else if (line === 'esperando') {
-      if (status === 'active') drops = now() - hiddenAt < BLOCKED_MS ? drops + 1 : 0
+      if (status === 'active') {
+        const quick = now() - hiddenAt < BLOCKED_MS
+        drops = quick ? drops + 1 : 0
+        // desligado depois de um tempo de uso: fica escondido, para voltar sem o jogo ver o real
+        if (!quick) return update('waiting')
+      }
       if (drops >= BLOCKED_TIMES) return fail('O HidHide está escondendo o controle também da ponte. Desliguei a função.')
       child.stdin.write('limpo\n')
       if (show()) update('waiting')
@@ -84,6 +121,7 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     // linhas e saída de uma ponte já dispensada não valem mais
     createInterface({ input: own.stdout }).on('line', (line) => { if (child === own) read(line) })
     own.stdin.on('error', () => {})
+    send()
     const gone = (text) => { if (child === own) fail(text) }
     own.on('error', (error) => gone(error.message))
     own.on('close', () => gone(message ?? 'A ponte do controle virtual parou.'))
@@ -104,11 +142,33 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     },
     set(next) {
       on = next === true
-      writeFileSync(file, JSON.stringify({ on }))
+      save()
       stop()
       if (on) connect()
       return state()
     },
     stop,
+    tune(patch) {
+      // com um jogo aberto, mexer vale só até ele fechar
+      if (override) override = clean(patch, override)
+      else {
+        base = clean(patch, base)
+        save()
+      }
+      send()
+      return state()
+    },
+    game(virtual) {
+      if (!virtual && !override) return
+      override = virtual ? clean(virtual, base) : null
+      // ligar sozinho exigiria religar o controle no meio do jogo
+      if (override && !on && !ignored) {
+        ignored = true
+        onIgnored()
+      }
+      send()
+      onChange(state())
+    },
+    axes: () => (status === 'active' ? axes : null),
   }
 }

@@ -8,6 +8,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Nefarius.ViGEm.Client;
+using Nefarius.ViGEm.Client.Targets;
 using Nefarius.ViGEm.Client.Targets.Xbox360;
 
 static class E2E
@@ -37,6 +38,16 @@ static class E2E
         Check(found && got == line, "a ponte diz \"" + line + "\" (veio: " + got + ")");
     }
 
+    // o Windows leva um instante para dizer o lugar de um controle novo
+    static int SlotOf(IXbox360Controller pad)
+    {
+        for (var i = 0; ; i++)
+        {
+            try { return pad.UserIndex; }
+            catch (Exception) { if (i >= 50) throw; Thread.Sleep(100); }
+        }
+    }
+
     static int Other(int mine)
     {
         State s;
@@ -58,7 +69,7 @@ static class E2E
                 real.FeedbackReceived += (sender, e) => { if (e.LargeMotor > large) large = e.LargeMotor; };
                 real.Connect();
                 Thread.Sleep(3000);
-                var slot = real.UserIndex;
+                var slot = SlotOf(real);
                 real.SetButtonsFull(0x1001); // direcional para cima e A
                 real.SetAxisValue(Xbox360Axis.RightThumbX, 1234);
                 real.SubmitReport();
@@ -66,10 +77,11 @@ static class E2E
                 // no lugar do HidHideCLI vai o cmd, para ver o desfazer rodar
                 bridge = Process.Start(new ProcessStartInfo(args[0], "\"" + Environment.GetEnvironmentVariable("ComSpec") + "\"")
                     { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true });
-                bridge.OutputDataReceived += (sender, e) => { if (e.Data != null) lines.Add(e.Data); };
+                bridge.OutputDataReceived += (sender, e) => { if (e.Data != null && !e.Data.StartsWith("eixos ")) lines.Add(e.Data); };
                 bridge.BeginOutputReadLine();
                 Expect("esperando");
-                Expect("ligado");
+                // o real chegou primeiro: o virtual ficou atrás e a ponte pede para religar
+                Expect("ligado religar");
                 Thread.Sleep(1000);
 
                 var output = Other(slot);
@@ -80,11 +92,33 @@ static class E2E
                 Check(s.buttons == 0x1000, "o direcional some dos botões e o A passa: " + s.buttons);
                 Check(s.rx == 1234, "o analógico direito passa: " + s.rx);
 
+                // zona morta no eixo de cima/baixo e direcional desmarcado, com o jogo "aberto"
+                real.SetButtonsFull(0x0001);
+                real.SetAxisValue(Xbox360Axis.LeftThumbX, short.MaxValue);
+                real.SetAxisValue(Xbox360Axis.LeftThumbY, 3000);
+                real.SubmitReport();
+                bridge.StandardInput.WriteLine("ajuste 0 0 20 0 0");
+                Thread.Sleep(500);
+                XInputGetState(output, out s);
+                Check(s.lx == short.MaxValue && s.ly == 0, "direita um pouco para cima vira direita: " + s.lx + "," + s.ly);
+                Check(s.buttons == 0x0001, "com o direcional desmarcado ele passa como direcional: " + s.buttons);
+
                 var v = new Vibration { left = 65535 };
                 XInputSetState(output, ref v);
                 Thread.Sleep(1000);
                 Check(large > 0, "a vibração do jogo chega ao controle real: " + large);
 
+                real.Disconnect();
+                Expect("esperando");
+
+                // religado, o virtual já está na frente (jogador 1)
+                Thread.Sleep(4000);
+                real = client.CreateXbox360Controller();
+                real.Connect();
+                Expect("ligado");
+                var again = SlotOf(real);
+                Check(again > 0, "o controle religado entra atrás do virtual: " + again);
+                Check(XInputGetState(0, out s) == 0, "o virtual ficou no lugar 1");
                 real.Disconnect();
                 Expect("esperando");
 

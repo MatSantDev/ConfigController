@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.20.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.21.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -25,7 +25,8 @@ e a hora do build.
 | Botão movendo um analógico | o código direto **não funcionou no controle real**; por macro **funcionou** (feita à mão no D-pad para cima). A criação automática foi testada só com o controle simulado |
 | Teste de vibração, aviso de turbo | **nunca testado em controle real** |
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
-| Direcional como analógico | a ponte para o controle virtual **funcionou em um script de teste**; o programa, o esconderijo pelo HidHide e um jogo **nunca testados** |
+| Direcional como analógico | **funcionou no Rocket League** |
+| Zona morta por eixo do controle virtual, e ajustes no perfil | **funcionou no controle real** |
 | Perfil por jogo | a troca do perfil ativo e a gravação com um jogo aberto **funcionaram no controle real** (cabo); a aba Jogos e a vigia pela bandeja só têm testes automáticos |
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
@@ -80,6 +81,9 @@ Downloads, sem perguntar.
 - Dois layouts, lado a lado ou clássico, trocados no botão da barra de baixo
   (o lado a lado precisa de pelo menos 1100 px de largura)
 - Indicação do modo (XInput ou DInput) no topo
+- **Zona morta horizontal e vertical** (só com o controle virtual): de 0 a 50% por eixo e por analógico, com
+  desenho ao vivo de onde o controle está e de como o jogo recebe. A biblioteca de perfis guarda esses ajustes,
+  e o perfil do jogo os aplica
 - **Direcional como analógico esquerdo** (em Analógicos e no menu da bandeja, só no programa do Windows,
   vem desligado): segurar o direcional move o analógico, pelo modo XInput e com o app aberto. Precisa do
   [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) e do

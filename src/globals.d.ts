@@ -5,6 +5,10 @@ interface DpadStickState {
   status: 'off' | 'waiting' | 'active' | 'missing' | 'error'
   missing: ('vigem' | 'hidhide')[]
   message?: string
+  reconnect?: boolean
+  settings: import('./domain/virtual').Virtual
+  // os ajustes em uso são os do perfil do jogo aberto
+  fromGame?: boolean
 }
 // bandeja: lidos pelo processo principal do Electron
 interface Window {
@@ -23,6 +27,8 @@ interface Window {
     running(): Promise<string[]>
     dpadStick?(): Promise<DpadStickState>
     setDpadStick?(on: boolean): Promise<DpadStickState>
+    tuneVirtual?(patch: Partial<import('./domain/virtual').Virtual>): Promise<DpadStickState>
+    virtualAxes?(): Promise<number[] | null>
     battery(): Promise<import('./domain/battery-report').BatteryReport>
     diary(): Promise<import('./domain/play-log').PlaySession[]>
   }

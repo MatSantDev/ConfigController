@@ -140,3 +140,15 @@ it('erro no diário não impede o perfil do jogo', async () => {
   expect(apply).toHaveBeenCalled()
   vi.restoreAllMocks()
 })
+
+it('os ajustes do perfil valem com o jogo aberto, mesmo sem nada a gravar, e saem ao fechar', async () => {
+  const virtual = { dpad: true, lx: 0, ly: 15, rx: 0, ry: 0 }
+  const onVirtual = vi.fn()
+  let running = ['b.exe']
+  const w = createGameWatcher({ names: () => listed, processes: async () => running, apply: async () => ({ ...done, written: false, virtual }), restore: async () => null, notify: vi.fn(), onVirtual })
+  await w.tick()
+  expect(onVirtual).toHaveBeenLastCalledWith(virtual)
+  running = []
+  await w.tick()
+  expect(onVirtual).toHaveBeenLastCalledWith(null)
+})

@@ -2,6 +2,7 @@
 // com ela fechada, por uma sessão própria numa página oculta.
 import { ConfigSession, type Snapshot } from '../application/config-session'
 import { findRule } from '../domain/games'
+import type { SavedProfile } from '../domain/library'
 import { DONGLE_PID } from '../hid/diagnose'
 import { GamepadDrain } from './gamepad-drain'
 import { download } from './ui/download'
@@ -10,7 +11,7 @@ import { message } from './ui/app/useRun'
 import { WebHidTransport, isConfigInterface } from './webhid'
 
 export type GameResult =
-  | { ok: true; written: boolean; profile: string; game: string; previous: number }
+  | { ok: true; written: boolean; profile: string; game: string; previous: number; virtual?: SavedProfile['virtual'] }
   | GameFailure
 
 export type GameFailure = { ok: false; reason: 'sem-controle' | 'depois' | 'falha'; message: string }
@@ -35,7 +36,7 @@ export async function applyGame(session: ConfigSession, exe: string, needsBackup
       const backup = { ...await session.backup(current.record, current.theme), bibliotecas: collectLibraries() }
       download('backup-ultimate2-antes-de-gravar.json', JSON.stringify(backup, null, 2))
     })
-    return { ok: true, written, previous, profile: saved.name, game: rule.name, snap }
+    return { ok: true, written, previous, profile: saved.name, game: rule.name, snap, ...(saved.virtual ? { virtual: saved.virtual } : {}) }
   } catch (e) {
     return failed(message(e))
   }
