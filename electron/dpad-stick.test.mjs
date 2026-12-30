@@ -61,7 +61,7 @@ it('ligado, libera o app e a ponte, e só esconde quando o controle virtual exis
   await say('ligado')
   expect(dpad.state().status).toBe('active')
   expect(calls).toContain('hide')
-  expect(children[0].sent).toBe(`limpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
+  expect(children[0].sent).toBe(`limpo\nlimpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
 })
 
 it('controle desligado: espera e não deixa nada escondido', async () => {
