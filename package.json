@@ -14,8 +14,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "app": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win nsis -c.compression=store --publish never"
+    "bridge": "node build/bridge.mjs",
+    "app": "npm run bridge && npm run build && electron .",
+    "dist": "npm run bridge && npm run build && electron-builder --win nsis -c.compression=store --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
@@ -48,6 +49,12 @@
       "!electron/*.test.mjs",
       "build/icon.png",
       "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "build/bridge",
+        "to": "bridge"
+      }
     ],
     "directories": {
       "output": "release"

@@ -93,7 +93,7 @@ it('a ponte que cai devolve o controle e mostra o erro', async () => {
   await say('ligado')
   await say('erro sem acesso ao ViGEmBus')
   calls.length = 0
-  children[0].emit('exit', 1)
+  children[0].emit('close', 1)
   expect(dpad.state()).toMatchObject({ on: true, status: 'error', message: 'sem acesso ao ViGEmBus' })
   expect(calls).toEqual(['show'])
 })

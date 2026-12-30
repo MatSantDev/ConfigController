@@ -6,3 +6,4 @@ De lá vêm `src/domain`, `src/application`, `src/adapters` (WebHID, joystick, d
 
 Acréscimos nossos: macros, backup completo com restauração, vibração, giroscópio, cores do anel de fogo e cor fixa,
 teste ao vivo, manual, salvamento automático opcional, edição de passos, diagnóstico de conexão e seletor de dispositivo mais aberto para o Windows.
+A biblioteca [Nefarius.ViGEm.Client](https://github.com/nefarius/ViGEm.NET) (MIT) acompanha o programa, em resources/bridge.

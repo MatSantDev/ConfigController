@@ -1,5 +1,11 @@
 declare const __APP_VERSION__: string
 declare const __BUILD_TIME__: string
+interface DpadStickState {
+  on: boolean
+  status: 'off' | 'waiting' | 'active' | 'missing' | 'error'
+  missing: ('vigem' | 'hidhide')[]
+  message?: string
+}
 // bandeja: lidos pelo processo principal do Electron
 interface Window {
   lastBattery?: number | null
@@ -15,6 +21,8 @@ interface Window {
     pickExe(): Promise<import('./domain/found-game').FoundGame | null>
     icon(path: string): Promise<string | null>
     running(): Promise<string[]>
+    dpadStick?(): Promise<DpadStickState>
+    setDpadStick?(on: boolean): Promise<DpadStickState>
     battery(): Promise<import('./domain/battery-report').BatteryReport>
     diary(): Promise<import('./domain/play-log').PlaySession[]>
   }

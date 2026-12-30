@@ -12,7 +12,7 @@ const CLOSED_EVERY_MS = 5 * 60_000
 const FIRST_READ_MS = 3_000
 const READ_LIMIT_MS = 15_000
 
-export function createTray({ icon, page, mainWindow, openWindow, prepare, updates = () => [] }) {
+export function createTray({ icon, page, mainWindow, openWindow, prepare, updates = () => [], extras = () => [] }) {
   const settings = join(app.getPath('userData'), 'bandeja.json')
   let keep = true
   try {
@@ -51,6 +51,7 @@ export function createTray({ icon, page, mainWindow, openWindow, prepare, update
           if (!keep && !mainWindow()) app.quit()
         },
       },
+      ...extras(),
       // fora do instalado, a entrada apontaria para o electron.exe do projeto
       ...(app.isPackaged ? [{
         label: 'Iniciar com o Windows', type: 'checkbox', checked: startsWithWindows(app),

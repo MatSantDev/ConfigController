@@ -1,4 +1,5 @@
-// A única ponte com o processo principal: a aba Jogos, o diário e o histórico da bateria.
+// A única ponte com o processo principal: a aba Jogos, o diário, o histórico da bateria e o direcional
+// como analógico.
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('desktop', {
@@ -8,6 +9,8 @@ contextBridge.exposeInMainWorld('desktop', {
   pickExe: () => ipcRenderer.invoke('pick-exe'),
   icon: (path) => ipcRenderer.invoke('icon', path),
   running: () => ipcRenderer.invoke('running'),
+  dpadStick: () => ipcRenderer.invoke('dpad-stick'),
+  setDpadStick: (on) => ipcRenderer.invoke('set-dpad-stick', on),
   battery: () => ipcRenderer.invoke('battery'),
   diary: () => ipcRenderer.invoke('diary'),
 })

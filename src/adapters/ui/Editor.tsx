@@ -17,6 +17,7 @@ import { Profile } from './editor/Profile'
 import { Ranges } from './editor/Ranges'
 import { Rumble } from './editor/Rumble'
 import type { Ctx } from './editor/shared'
+import { DpadStick } from './DpadStick'
 import { ICONS } from './icons'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
@@ -82,7 +83,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
   const body: Record<PanelKey, () => ReactNode> = {
     buttons: () => <Buttons key={`${n}${JSON.stringify(recorded.slots[n].macros)}`} {...ctx} profile={n} unsaved={unsaved} onSaveMacro={onSaveMacro}
       turbos={turbos} onTurboPick={onTurboPick} marked={activeSlot > 2 || activeSlot === n} onMacros={() => onPanel('macros')} />,
-    sticks: () => <Ranges {...ctx} sec="sticks" />,
+    sticks: () => <><Ranges {...ctx} sec="sticks" /><DpadStick /></>,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
     profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to, withMacros) => void copy(to, withMacros)} readMacros={() => readMacros(n)} onApply={(saved) => dispatch({ type: 'apply', saved })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,

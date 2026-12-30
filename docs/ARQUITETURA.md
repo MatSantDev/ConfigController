@@ -11,7 +11,8 @@
 | `src/input` | leitura da Gamepad API e gravação de macro pelo controle |
 | `src/hid` | relatório de diagnóstico do dispositivo |
 | `electron` | a janela do programa de Windows e a escolha automática do controle |
-| `build` | ícone do programa |
+| `bridge` | ponte em C# do controle real para o virtual (ViGEm) |
+| `build` | ícone do programa e a compilação da ponte |
 
 A versão mostrada na tela vem do `package.json`; o `vite.config.ts` grava ela e a
 hora do build no app. A cada entrega, rodar `npm run dist` para atualizar o
@@ -98,6 +99,17 @@ O diário (`electron/play-log.mjs`) aproveita a mesma volta de 5 s e guarda as �
 `diario.json`. Mais de 2 min sem ver o jogo (PC suspenso, app fechado) abre outra sessão. A bateria vem do histórico da
 bandeja e só vale com 20 min de leituras seguidas, sem carga no meio, e conta só o tempo com leitura. Pelo receptor 2.4G (`6013`) a bandeja não lê
 a bateria, então nesse modo a coluna pode ficar em "—".
+
+## Direcional como analógico
+
+`bridge/Bridge.cs` lê o controle por XInput, escreve num Xbox 360 virtual e devolve a vibração. Ela é
+compilada por `npm run bridge` com o `csc.exe` do Windows (**só C# 5**) e vai para o instalador em
+`resources/bridge`. `electron/dpad-stick.mjs` conversa com ela por linhas e manda o `hidhide.mjs` esconder o
+controle real só enquanto o virtual existe.
+
+O controle não pode sumir: o que foi escondido é anotado antes em `escondido.json`; a ponte desfaz sozinha se
+a entrada dela fechar; o app desfaz ao sair e ao abrir; e uma entrada `RunOnce` desliga o esconderijo no
+próximo login se o PC tiver desligado no meio. Só se desfaz o que o app pôs.
 
 ## Dados guardados na tela
 

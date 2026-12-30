@@ -1,9 +1,12 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createDpadStick } from './dpad-stick.mjs'
 import { freePath } from './free-path.mjs'
 import { createGameWatcher, listProcesses } from './games.mjs'
+import { createHidHide } from './hidhide.mjs'
 import { createPlayLog } from './play-log.mjs'
 import { pickDevice, VID } from './pick-device.mjs'
 import { folderGames, manualGame, storeGames } from './scan.mjs'
@@ -177,6 +180,30 @@ function watchGames() {
   setInterval(() => void watcher.tick(), GAMES_EVERY_MS)
 }
 
+// direcional como analógico esquerdo: a ponte em C# e o HidHide
+function dpadStick() {
+  const cli = join(process.env.ProgramFiles ?? '', 'Nefarius Software Solutions', 'HidHide', 'x64', 'HidHideCLI.exe')
+  const bridge = app.isPackaged
+    ? join(process.resourcesPath, 'bridge', 'bridge.exe')
+    : fileURLToPath(new URL('../build/bridge/bridge.exe', import.meta.url))
+  const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', windowsHide: true, timeout: 10_000 })
+  const dpad = createDpadStick({
+    file: join(app.getPath('userData'), 'direcional.json'),
+    hidhide: createHidHide({ cli, stateFile: join(app.getPath('userData'), 'escondido.json'), run }),
+    spawn,
+    bridge,
+    cli,
+    appExe: process.execPath,
+    vigem: () => existsSync(join(process.env.SystemRoot ?? '', 'System32', 'drivers', 'ViGEmBus.sys')),
+    onChange: () => tray.render(),
+  })
+  ipcMain.handle('dpad-stick', () => dpad.state())
+  ipcMain.handle('set-dpad-stick', (_event, on) => dpad.set(on))
+  // saindo, o controle volta antes de o processo morrer
+  app.on('will-quit', dpad.stop)
+  return dpad
+}
+
 // tela simples, a placa de vídeo não faz falta: sem ela o app parado usa cerca de metade da memória
 app.disableHardwareAcceleration()
 
@@ -187,7 +214,17 @@ else {
   })
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems })
+    let dpad = null
+    const dpadItems = () => dpad ? [{
+      label: 'Direcional como analógico esquerdo', type: 'checkbox', checked: dpad.state().on,
+      click: (item) => dpad.set(item.checked),
+    }] : []
+    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems, extras: dpadItems })
+    if (process.platform === 'win32') {
+      dpad = dpadStick()
+      dpad.start()
+      tray.render()
+    }
     if (app.isPackaged) {
       updater = createUpdater({ onChange: () => tray.render(), notify: (title, content) => tray.notify(title, content) })
       tray.render()

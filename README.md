@@ -25,6 +25,7 @@ e a hora do build.
 | Botão movendo um analógico | o código direto **não funcionou no controle real**; por macro **funcionou** (feita à mão no D-pad para cima). A criação automática foi testada só com o controle simulado |
 | Teste de vibração, aviso de turbo | **nunca testado em controle real** |
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
+| Direcional como analógico | a ponte para o controle virtual **funcionou em um script de teste**; o programa, o esconderijo pelo HidHide e um jogo **nunca testados** |
 | Perfil por jogo | a troca do perfil ativo e a gravação com um jogo aberto **funcionaram no controle real** (cabo); a aba Jogos e a vigia pela bandeja só têm testes automáticos |
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
@@ -79,6 +80,10 @@ Downloads, sem perguntar.
 - Dois layouts, lado a lado ou clássico, trocados no botão da barra de baixo
   (o lado a lado precisa de pelo menos 1100 px de largura)
 - Indicação do modo (XInput ou DInput) no topo
+- **Direcional como analógico esquerdo** (em Analógicos e no menu da bandeja, só no programa do Windows,
+  vem desligado): segurar o direcional move o analógico, pelo modo XInput e com o app aberto. Precisa do
+  [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) e do
+  [HidHide](https://github.com/nefarius/HidHide/releases/latest)
 - Manual do controle, com o que cada botão faz
 - Perfil por jogo (aba **Jogos**, só no programa do Windows): ao abrir um `.exe` da lista, grava o perfil
   escolhido no **Perfil 3**, que passa a ser o ativo. O que estiver no Perfil 3 é substituído, e o app

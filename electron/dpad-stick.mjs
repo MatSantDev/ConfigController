@@ -76,7 +76,7 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     own.stdin.on('error', () => {})
     const gone = (text) => { if (child === own) fail(text) }
     own.on('error', (error) => gone(error.message))
-    own.on('exit', () => gone(message ?? 'A ponte do controle virtual parou.'))
+    own.on('close', () => gone(message ?? 'A ponte do controle virtual parou.'))
   }
 
   function stop() {
