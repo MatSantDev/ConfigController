@@ -6,6 +6,7 @@ import { gamepadModeName } from '../../domain/values'
 import { download } from './download'
 import { Switch } from './editor/shared'
 import { profileStore } from './library-store'
+import { summarize } from './profile-summary'
 import { useVirtual } from './useVirtual'
 
 // igualdade por conteúdo: a ordem dos campos muda entre o controle e um arquivo importado
@@ -37,6 +38,7 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
   const [typed, setName] = useState<string | null>(null)
   const name = typed ?? slot.name
   const [removing, setRemoving] = useState<string | null>(null)
+  const [seeing, setSeeing] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
 
   function add(text: string) {
@@ -82,12 +84,25 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
           <li key={p.name}>
             <span translate="no">{p.name}</span>
             {p.macros && <small className="inline">{p.macros.length === 1 ? '1 macro' : `${p.macros.length} macros`}</small>}
+            <button type="button" aria-expanded={seeing === p.name} aria-label={`Ver ${p.name}`} onClick={() => setSeeing(seeing === p.name ? null : p.name)}>
+              {seeing === p.name ? 'Fechar' : 'Ver'}
+            </button>
             <button type="button" disabled={p.mode !== mode} aria-label={`Aplicar ${p.name}`} onClick={() => { onApply(p); if (p.virtual) void desktop?.tuneVirtual?.(p.virtual) }}>{`Aplicar no ${target}`}</button>
             <button type="button" aria-label={`${removing === p.name ? 'Confirmar: apagar' : 'Apagar'} ${p.name}`}
               onClick={() => { if (removing === p.name) profileStore.remove(p); setRemoving(removing === p.name ? null : p.name) }}>
               {removing === p.name ? 'Confirmar' : 'Apagar'}
             </button>
             {p.mode !== mode && <small>{`Salvo no modo ${gamepadModeName(p.mode)}: mude o controle para usar.`}</small>}
+            {seeing === p.name && (
+              <dl className="summary">
+                {summarize(p).map(([title, lines]) => (
+                  <div key={title}>
+                    <dt>{title}</dt>
+                    {lines.map((line, i) => <dd key={i}>{line}</dd>)}
+                  </div>
+                ))}
+              </dl>
+            )}
           </li>
         ))}
       </ul>

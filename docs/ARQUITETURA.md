@@ -65,7 +65,7 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 - Antes de gravar o registro, o app relê o perfil ativo para não desfazer uma
   troca feita no botão do controle.
 - Antes da primeira gravação de cada conexão, o app baixa um backup. No `.exe` ele
-  vai direto para Downloads (`electron/main.mjs`), com nome que nunca sobrescreve
+  vai direto para `backups` dentro dos dados do app (`electron/backups.mjs`), com nome que nunca sobrescreve
   outro.
 - Copiar ou aplicar um perfil com macros grava junto, na mesma revisão: o plano leva
   `macros`, conferidas todas antes, e `replaceMacros` (o mesmo da restauração) troca as

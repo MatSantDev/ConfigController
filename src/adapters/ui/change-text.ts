@@ -2,9 +2,9 @@
 import { GYRO_KEYS } from './Gyro'
 import { functionName } from './names'
 
-const BUTTON: Record<string, string> = { Select: 'Menos (−)', Start: 'Mais (+)', Star: 'Star (★)', Up: 'direcional cima', Down: 'direcional baixo',
+export const BUTTON: Record<string, string> = { Select: 'Menos (−)', Start: 'Mais (+)', Star: 'Star (★)', Up: 'direcional cima', Down: 'direcional baixo',
   Left: 'direcional esquerda', Right: 'direcional direita', P1: 'PR', P2: 'PL', P3: 'L4', P4: 'R4' }
-const FEATURE: Record<string, string> = {
+export const FEATURE: Record<string, string> = {
   invert_LS_X: 'Inverter LS X', invert_LS_Y: 'Inverter LS Y', invert_RS_X: 'Inverter RS X', invert_RS_Y: 'Inverter RS Y',
   swap_sticks: 'Trocar analógicos', swap_triggers: 'Trocar gatilhos', swap_LS_dpad: 'Trocar LS com d-pad', trigger_rumble: 'Vibração nos gatilhos',
 }

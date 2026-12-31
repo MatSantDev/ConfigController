@@ -1,10 +1,11 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
+import { backupPath, discardOld, prune } from './backups.mjs'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createDpadStick } from './dpad-stick.mjs'
-import { freePath } from './free-path.mjs'
+import { createBatteryWarning } from './game-battery.mjs'
 import { createGameWatcher, listProcesses } from './games.mjs'
 import { createHidHide } from './hidhide.mjs'
 import { createPlayLog } from './play-log.mjs'
@@ -18,6 +19,7 @@ const page = fileURLToPath(new URL('../dist/index.html', import.meta.url))
 const icon = fileURLToPath(new URL('../build/icon.png', import.meta.url))
 const preload = fileURLToPath(new URL('./preload.cjs', import.meta.url))
 const GAMES_EVERY_MS = 5_000
+const backups = () => join(app.getPath('userData'), 'backups')
 
 let main = null
 let tray = null
@@ -57,10 +59,12 @@ function allowController({ webContents: { session } }) {
   session.setDevicePermissionHandler(({ deviceType, device }) => deviceType === 'hid' && device.vendorId === VID)
   // a sessão é uma só para todas as janelas: sem limpar, cada reabertura somaria outro ouvinte
   session.removeAllListeners('will-download')
-  // o backup automático vai direto para Downloads: com a janela "salvar como" daria para cancelar e gravar sem cópia
+  // o backup automático vai direto para a pasta do app: com a janela "salvar como" daria para cancelar e gravar sem cópia
   session.on('will-download', (_event, item) => {
     const name = item.getFilename()
-    if (name.includes('antes-de-gravar')) item.setSavePath(freePath(join(app.getPath('downloads'), name), existsSync))
+    if (!name.includes('antes-de-gravar')) return
+    item.setSavePath(backupPath(backups(), name))
+    item.once('done', () => prune(backups()))
   })
 }
 
@@ -169,9 +173,13 @@ function watchGames(onVirtual) {
   const diary = createPlayLog({ file: join(app.getPath('userData'), 'diario.json'), runs: () => tray.battery().runs })
   ipcMain.handle('diary', () => diary.list())
   app.on('before-quit', diary.flush)
+  const lowBattery = createBatteryWarning({ estimate: () => tray.battery().now, sessions: diary.list, notify: (title, content) => tray.notify(title, content) })
   const watcher = createGameWatcher({
     onVirtual,
-    onSeen: diary.seen,
+    onSeen: (games) => {
+      diary.seen(games)
+      lowBattery(games)
+    },
     names: () => names,
     processes: listProcesses,
     notify: (title, content) => tray.notify(title, content),
@@ -219,11 +227,19 @@ else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     let dpad = null
-    const dpadItems = () => dpad ? [{
-      label: 'Controle virtual', type: 'checkbox', checked: dpad.state().on,
-      click: (item) => dpad.set(item.checked),
-    }] : []
-    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems, extras: dpadItems })
+    const extras = () => [
+      ...(dpad ? [{ label: 'Controle virtual', type: 'checkbox', checked: dpad.state().on, click: (item) => dpad.set(item.checked) }] : []),
+      {
+        label: 'Abrir pasta dos backups',
+        click: () => {
+          mkdirSync(backups(), { recursive: true })
+          shell.openPath(backups())
+        },
+      },
+    ]
+    tray = createTray({ icon, page, mainWindow: () => main, openWindow, prepare: allowController, updates: updateItems, extras })
+    mkdirSync(backups(), { recursive: true })
+    discardOld(app.getPath('downloads'), join(backups(), '.downloads-limpo'), (path) => shell.trashItem(path))
     if (process.platform === 'win32') {
       dpad = dpadStick()
       dpad.start()

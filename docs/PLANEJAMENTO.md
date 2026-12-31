@@ -78,9 +78,10 @@ só entra na `main` depois de testada no controle real.
 - Depende da ideia 1.
 - **Pronto quando:** uma versão antiga instalada se atualiza sozinha.
 
-## Escolhidas (30/12/2026), ainda não implementar
+## Escolhidas (30/12/2026)
 
-Sem ordem combinada. Cada uma passa por desenho e aprovação antes do código.
+As três primeiras estão feitas; o aviso de bateria ainda não foi visto funcionando. Teclado e
+mouse e turbo e macros passam por desenho e aprovação antes do código.
 
 | Ideia | Tamanho |
 |---|---|

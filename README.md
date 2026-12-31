@@ -31,8 +31,9 @@ e a hora do build.
 
 Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
 oficial. Antes da primeira gravação de cada conexão o app também salva um
-`backup-ultimate2-antes-de-gravar.json`; no `.exe` ele vai direto para a pasta
-Downloads, sem perguntar.
+`backup-ultimate2-antes-de-gravar.json`; no `.exe` ele vai, sem perguntar, para a pasta
+`%APPDATA%\configcontroller\backups` (menu da bandeja, **Abrir pasta dos backups**), que guarda os 10 mais novos.
+Os automáticos antigos de Downloads vão para a lixeira na primeira vez que esta versão abre.
 
 ## O que ele faz
 
@@ -81,6 +82,10 @@ Downloads, sem perguntar.
 - Dois layouts, lado a lado ou clássico, trocados no botão da barra de baixo
   (o lado a lado precisa de pelo menos 1100 px de largura)
 - Indicação do modo (XInput ou DInput) no topo
+- **Ver** na biblioteca de perfis: mostra botões trocados, analógicos, gatilhos, vibração, giroscópio, luzes,
+  macros e controle virtual antes de aplicar
+- **Aviso de bateria ao abrir o jogo**: se a carga não deve dar para uma sessão como as do diário (ou está em
+  20% ou menos). Depende de a bandeja ler a bateria, o que pelo receptor 2.4G pode não acontecer
 - **Zona morta horizontal e vertical** (só com o controle virtual): de 0 a 50% por eixo e por analógico, com
   desenho ao vivo de onde o controle está e de como o jogo recebe. A biblioteca de perfis guarda esses ajustes,
   e o perfil do jogo os aplica

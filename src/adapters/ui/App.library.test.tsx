@@ -65,3 +65,17 @@ it('o nome já vem do perfil, e o botão diz se a cópia da biblioteca está em 
   await user.click(screen.getByRole('button', { name: 'Atualizar na biblioteca' }))
   expect(screen.getByRole('button', { name: 'Salvo na biblioteca' })).toBeDisabled()
 })
+
+it('mostra o que o perfil salvo tem, sem aplicar nada', async () => {
+  const user = userEvent.setup()
+  await open()
+  await user.click(screen.getByRole('button', { name: 'Salvar na biblioteca' }))
+  const name = (screen.getByRole('textbox', { name: 'Nome na biblioteca' }) as HTMLInputElement).value
+  const see = screen.getByRole('button', { name: `Ver ${name}` })
+  expect(see).toHaveAttribute('aria-expanded', 'false')
+  await user.click(see)
+  expect(see).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Controle virtual', { selector: 'dt' })).toBeInTheDocument()
+  await user.click(see)
+  expect(screen.queryByText('Controle virtual', { selector: 'dt' })).not.toBeInTheDocument()
+})

@@ -180,3 +180,6 @@ input.text { width: 100%; }
 .info dd { margin: 0; font-variant-numeric: tabular-nums; }
 .preview-stick .zone { fill: var(--surface-3); opacity: .7; stroke: var(--muted); stroke-width: .5; }
 .preview-stick .real { fill: none; stroke: var(--muted); stroke-width: 2; }
+.summary { flex-basis: 100%; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 4px 0; }
+.summary dt { font-weight: 600; }
+.summary dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
