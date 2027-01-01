@@ -5,6 +5,7 @@ import { CFG_SIZE } from '../../domain/packet'
 import { defaultSlot } from '../../domain/record'
 import { BUTTON, FEATURE } from './change-text'
 import { functionName } from './names'
+import { MODES, triggerText } from './TurboMacros'
 
 export function summarize({ slot, mode, macros, virtual }: SavedProfile): [string, string[]][] {
   const blank = ConfigRecord.fromBytes(new Uint8Array(CFG_SIZE)).toDoc()
@@ -39,7 +40,9 @@ export function summarize({ slot, mode, macros, virtual }: SavedProfile): [strin
     ['Controle virtual', virtual
       ? [`Direcional como analógico: ${virtual.dpad ? 'sim' : 'não'}`,
           `Zona morta esquerdo: horizontal ${virtual.lx}%, vertical ${virtual.ly}%`,
-          `Zona morta direito: horizontal ${virtual.rx}%, vertical ${virtual.ry}%`]
+          `Zona morta direito: horizontal ${virtual.rx}%, vertical ${virtual.ry}%`,
+          ...(virtual.turbo ?? []).map((t) => `Turbo no ${functionName(t.button)}: ${t.hz} por segundo`),
+          ...(virtual.macros ?? []).map((m) => `Macro ${m.name}: ${triggerText(m.trigger)}, ${MODES[m.mode]}`)]
       : ['O perfil não mexe nele']],
   ]
 }

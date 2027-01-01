@@ -34,3 +34,12 @@ it('mostra o que foi mudado', () => {
   expect(s['Macros']).toEqual(['Pulo duplo, no botão PL'])
   expect(s['Controle virtual']).toEqual(['Direcional como analógico: sim', 'Zona morta esquerdo: horizontal 5%, vertical 15%', 'Zona morta direito: horizontal 0%, vertical 0%'])
 })
+
+it('lista os turbos e as macros do controle virtual', () => {
+  const step = { ms: 50, buttons: ['A'], ls: [127, 127] as [number, number], rs: [127, 127] as [number, number] }
+  const s = of(saved((p) => {
+    p.virtual = { dpad: false, lx: 0, ly: 0, rx: 0, ry: 0, turbo: [{ button: 'X', hz: 12 }], macros: [{ name: 'Pulo', trigger: ['LB', 'Up'], mode: 'hold', intervalMs: 0, steps: [step] }] }
+  }))
+  expect(s['Controle virtual']).toContain('Turbo no X: 12 por segundo')
+  expect(s['Controle virtual']).toContain('Macro Pulo: LB + Direcional cima, enquanto segura')
+})

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { AXIS_MAX, axis, type Virtual } from '../../domain/virtual'
 import { SIDES, Slider, Switch } from './editor/shared'
 import { StickZone } from './StickZone'
+import { TurboMacros } from './TurboMacros'
 import { useGamepad } from './useGamepad'
 import { useVirtual } from './useVirtual'
 
@@ -43,6 +44,7 @@ export function DpadStick() {
         )}
         {state.on && <Tuning settings={state.settings} active={state.status === 'active'} fromGame={state.fromGame} tune={tune} />}
       </section>
+      {state.on && <TurboMacros settings={state.settings} tune={tune} />}
     </div>
   )
 }

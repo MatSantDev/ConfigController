@@ -33,7 +33,8 @@ export interface StepsProps {
   open: number | null
   onOpen: (i: number | null) => void
   capturing: number | null
-  onCapture: (i: number) => void
+  // ausente = a tela não preenche o passo pelo controle
+  onCapture?: (i: number) => void
 }
 
 export function StepActions({ step: s, index: i, count, setSteps, onOpen, sideways = false }: { step: Step; index: number; count: number; sideways?: boolean } & Pick<StepsProps, 'setSteps' | 'onOpen'>) {
@@ -78,7 +79,7 @@ export function StepBody({ step: s, index: i, setSteps, capturing, onCapture }: 
           )
         })}
       </div>
-      <button type="button" onClick={() => onCapture(i)}>{capturing === i ? 'Aperte e solte no controle…' : 'Preencher apertando no controle'}</button>
+      {onCapture && <button type="button" onClick={() => onCapture(i)}>{capturing === i ? 'Aperte e solte no controle…' : 'Preencher apertando no controle'}</button>}
     </div>
   )
 }
