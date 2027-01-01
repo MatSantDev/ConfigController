@@ -205,6 +205,7 @@ function dpadStick() {
     appExe: process.execPath,
     vigem: () => existsSync(join(process.env.SystemRoot ?? '', 'System32', 'drivers', 'ViGEmBus.sys')),
     onChange: () => tray.render(),
+    onReconnect: () => tray.notify('Religue o controle', 'Desligue e ligue o controle uma vez: o jogo está vendo o virtual como jogador 2.'),
     onIgnored: () => tray.notify('Controle virtual desligado', 'O perfil do jogo pede ajustes do controle virtual. Ligue a chave para usá-los.'),
   })
   ipcMain.handle('tune-virtual', (_event, patch) => dpad.tune(patch))

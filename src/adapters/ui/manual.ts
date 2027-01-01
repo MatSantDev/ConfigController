@@ -125,7 +125,7 @@ export const MANUAL: { id: string; titulo: string; itens: string[] }[] = [
       'Cada botão vira uma tecla ou um clique; cada analógico move o mouse, rola a página ou age como W A S D ou setas.',
       'Segure Menos (−) + Mais (+) por 2 segundos para pausar e retomar. Por 5 segundos o próprio controle também troca a zona morta zero.',
       'Jogos online podem proibir e punir. Programas abertos como administrador não recebem os comandos.',
-      'L4, R4, PL e PR repetem a função que o controle deu a eles. Não há teclado na tela para escrever textos.',
+      'L4, R4, PL e PR repetem a função que o controle deu a eles. Segurar não repete a tecla. Não há teclado na tela para escrever textos.',
     ],
   },
   {

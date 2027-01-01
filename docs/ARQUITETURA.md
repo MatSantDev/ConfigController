@@ -129,7 +129,10 @@ posição do controle real em linhas `eixos`, porque o navegador pode estar lend
 Com `mode: 'keys'` a ponte sobe com o argumento `teclas` e não cria o virtual (o ViGEmBus não é exigido; o
 HidHide sim). O mapa vai numa linha `teclas`; `bridge/Keys.cs`, que não conhece o Windows e é testada à
 parte, decide o que apertar, e `Bridge.cs` envia com `SendInput`, pelo código de varredura. Trocar de modo
-reinicia a ponte; a antiga recebe `limpo` antes, para não mostrar o controle depois que a nova já escondeu.
+reinicia a ponte: a antiga recebe `limpo`, para não mostrar o controle depois que a nova já escondeu, e a nova só
+nasce quando a antiga sai, para o virtual dela não ser tomado pelo controle real. Soltura que o Windows recusa
+(tela de permissão, PC bloqueado) é repetida. Menos e Mais sozinhos valem depois de 100 ms, para o atalho não
+disparar as teclas deles.
 Toda tecla apertada é solta ao pausar, mudar o mapa, perder o controle ou sair. Se o processo da ponte for
 morto à força, uma tecla pode ficar apertada até ser apertada de novo no teclado.
 

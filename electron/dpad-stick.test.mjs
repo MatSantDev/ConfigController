@@ -9,7 +9,7 @@ import { createDpadStick } from './dpad-stick.mjs'
 const ZERO = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 }
 const UNDO = ['--dev-unhide "HID\\X"', '--cloak-off']
 
-function setup({ saved, installed = true, vigem = true, inverted = false, hideFails = false, onIgnored } = {}) {
+function setup({ saved, installed = true, vigem = true, inverted = false, hideFails = false, onIgnored, onReconnect } = {}) {
   const clock = { now: 0 }
   const file = join(mkdtempSync(join(tmpdir(), 'dpad-')), 'direcional.json')
   if (saved !== undefined) writeFileSync(file, JSON.stringify(saved))
@@ -36,7 +36,7 @@ function setup({ saved, installed = true, vigem = true, inverted = false, hideFa
     children.push(child)
     return child
   }
-  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem, onIgnored, now: () => clock.now })
+  const dpad = createDpadStick({ file, hidhide, spawn, bridge: 'bridge.exe', cli: 'cli.exe', appExe: 'app.exe', vigem: () => vigem, onIgnored, onReconnect, now: () => clock.now })
   const say = async (line) => {
     children.at(-1).stdout.write(`${line}\r\n`)
     await new Promise((resolve) => setImmediate(resolve))
@@ -256,9 +256,12 @@ it('trocar para teclado e mouse reinicia a ponte nesse modo, sem a antiga desfaz
   dpad.set(true)
   await say('ligado')
   dpad.tune({ mode: 'keys', keys })
-  expect(children).toHaveLength(2)
+  // a nova só nasce depois de a antiga sair: o virtual dela não pode ser tomado pelo controle real
+  expect(children).toHaveLength(1)
   expect(children[0].sent.endsWith('limpo\n')).toBe(true)
   expect(children[0].stdin.writableEnded).toBe(true)
+  children[0].emit('close', 0)
+  expect(children).toHaveLength(2)
   expect(children[1].args).toEqual(['bridge.exe', 'cli.exe', 'teclas'])
   expect(children[1].sent).toContain('teclas 5 w m 4096:57\n')
   dpad.tune({ keys: { ...keys, speed: 7 } })
@@ -276,11 +279,33 @@ it('perfil de jogo sem modo pede Xbox 360, e ao fechar volta o teclado', () => {
   const { dpad, children } = setup({ saved: { on: true, mode: 'keys', keys } })
   dpad.start()
   dpad.game({ dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 })
+  children[0].emit('close', 0)
   expect(children).toHaveLength(2)
   expect(children[1].args).toEqual(['bridge.exe', 'cli.exe'])
   dpad.game(null)
+  children[1].emit('close', 0)
   expect(children).toHaveLength(3)
   expect(children[2].args).toEqual(['bridge.exe', 'cli.exe', 'teclas'])
+})
+
+it('desligar enquanto a ponte antiga ainda sai não liga outra', () => {
+  const { dpad, children } = setup()
+  dpad.set(true)
+  dpad.tune({ mode: 'keys', keys })
+  dpad.set(false)
+  children[0].emit('close', 0)
+  expect(children).toHaveLength(1)
+  expect(dpad.state().status).toBe('off')
+})
+
+it('avisa para religar quando a troca de modo deixa o virtual como jogador 2', async () => {
+  const onReconnect = vi.fn()
+  const { dpad, children, say } = setup({ saved: { on: true, mode: 'keys', keys }, onReconnect })
+  dpad.start()
+  dpad.game({ dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 })
+  children[0].emit('close', 0)
+  await say('ligado religar')
+  expect(onReconnect).toHaveBeenCalledTimes(1)
 })
 
 it('mostra que está pausado', async () => {

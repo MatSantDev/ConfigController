@@ -237,14 +237,14 @@ static class Bridge
         }
     }
 
-    static void Send(Input input)
+    static bool Send(Input input)
     {
-        SendInput(1, new[] { input }, Marshal.SizeOf(typeof(Input)));
+        return SendInput(1, new[] { input }, Marshal.SizeOf(typeof(Input))) == 1;
     }
 
-    static void Mouse(int flags, int data, int dx, int dy)
+    static bool Mouse(int flags, int data, int dx, int dy)
     {
-        Send(new Input { type = 0, mouseFlags = flags, data = data, dx = dx, dy = dy });
+        return Send(new Input { type = 0, mouseFlags = flags, data = data, dx = dx, dy = dy });
     }
 
     // os eventos de Keys: +código aperta, -código solta
@@ -254,14 +254,19 @@ static class Bridge
         {
             var code = Math.Abs(e);
             var up = e < 0;
+            bool sent;
             if (code >= 513)
             {
                 var flag = code == 513 ? 0x2 : code == 514 ? 0x8 : 0x20;
-                Mouse(up ? flag * 2 : flag, 0, 0, 0);
-                continue;
+                sent = Mouse(up ? flag * 2 : flag, 0, 0, 0);
             }
-            // pelo código de varredura, que os jogos leem
-            Send(new Input { type = 1, scan = (ushort)(code & 0xFF), keyFlags = 0x8 | (code > 255 ? 0x1 : 0) | (up ? 0x2 : 0) });
+            else
+            {
+                // pelo código de varredura, que os jogos leem
+                sent = Send(new Input { type = 1, scan = (ushort)(code & 0xFF), keyFlags = 0x8 | (code > 255 ? 0x1 : 0) | (up ? 0x2 : 0) });
+            }
+            // recusada (tela de permissão do Windows, PC bloqueado): a soltura é tentada de novo no próximo passo
+            if (!sent && up) keys.Retry(code);
         }
         events.Clear();
     }

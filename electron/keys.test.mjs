@@ -13,6 +13,7 @@ const TEST = `class T { static void Main(string[] a) {
   var events = new System.Collections.Generic.List<int>();
   for (var i = 1; i < a.Length; i++) {
     if (a[i].StartsWith("teclas")) { k.Load(a[i]); continue; }
+    if (a[i].StartsWith("falhou")) { k.Retry(int.Parse(a[i].Substring(6))); continue; }
     var f = System.Array.ConvertAll(a[i].Split('.'), int.Parse);
     var p = new Pad { buttons = (ushort)f[1], lt = (byte)f[2], rt = (byte)f[3], lx = (short)f[4], ly = (short)f[5], rx = (short)f[6], ry = (short)f[7] };
     events.Clear();
@@ -88,6 +89,30 @@ describe.skipIf(!compiler())('teclado e mouse na ponte', () => {
     expect(out.slice(held).filter((f) => f.paused).flatMap((f) => f.events).filter((code) => code > 0)).toEqual([])
     expect(sum(out.filter((f) => f.paused), 'dx')).toBe(0)
     expect(out.at(-1)).toMatchObject({ paused: false, events: [57] })
+  })
+
+  it('Menos e Mais não disparam quando um chega ou sai antes do outro', () => {
+    const line = 'teclas 5 n n 16:347,32:1'
+    const out = events(line, { ms: 0 }, ...during(10, 40, { b: 0x20 }), ...during(50, 2100, { b: PAUSE }), ...during(2110, 2300, { b: 0x10 }), { ms: 2310 },
+      ...during(2320, 2350, { b: 0x10 }), ...during(2360, 4420, { b: PAUSE }), ...during(4430, 4600, { b: 0x20 }), { ms: 4610 })
+    expect(out.flat()).toEqual([])
+  })
+
+  it('Menos ou Mais sozinho: toque curto sai como toque, segurado fica apertado', () => {
+    const line = 'teclas 5 n n 16:347'
+    expect(events(line, { ms: 0 }, ...during(10, 40, { b: 0x10 }), ...during(50, 120, {})).flat()).toEqual([347, -347])
+    const held = events(line, { ms: 0 }, ...during(10, 400, { b: 0x10 }), { ms: 410 })
+    expect(held.flat()).toEqual([347, -347])
+    expect(held.findIndex((f) => f.length > 0)).toBeLessThan(15)
+  })
+
+  it('soltura que o Windows recusou é repetida, menos se a tecla voltou a ser pedida', () => {
+    expect(events('teclas 5 n n 4096:57', { ms: 0 }, { ms: 10, b: A }, { ms: 20 }, 'falhou57', { ms: 30 }, { ms: 40 })).toEqual([[], [57], [-57], [-57], []])
+    expect(events('teclas 5 n n 4096:57', { ms: 0 }, { ms: 10, b: A }, { ms: 20 }, 'falhou57', { ms: 30, b: A }, { ms: 40, b: A })).toEqual([[], [57], [-57], [57], []])
+  })
+
+  it('o mesmo mapa de novo não solta nada', () => {
+    expect(events('teclas 5 n n 4096:57', { ms: 0 }, { ms: 10, b: A }, 'teclas 5 n n 4096:57', { ms: 20, b: A })).toEqual([[], [57], []])
   })
 
   it('gatilho aperta acima de 30', () => {

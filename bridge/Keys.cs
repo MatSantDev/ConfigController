@@ -11,7 +11,8 @@ struct Out { public int dx, dy, wheel, hwheel; }
 
 class Keys
 {
-    const int LT = 0x10000, RT = 0x20000, Trigger = 30, Pause = 0x30, PauseMs = 2000;
+    // SoloMs: quanto se espera o outro botão do atalho antes de Menos ou Mais valer sozinho
+    const int LT = 0x10000, RT = 0x20000, Trigger = 30, Pause = 0x30, PauseMs = 2000, SoloMs = 100, TapMs = 50;
     const double Dead = 0.10;
 
     // cima, esquerda, baixo, direita
@@ -30,10 +31,18 @@ class Keys
     bool fresh;
     long last = -1, pauseSince = -1;
     bool toggled;
+    // Menos ou Mais apertado sozinho, e o toque curto que ainda está saindo
+    int solo, tap;
+    long soloSince, tapUntil;
+    // solturas que o Windows recusou
+    readonly List<int> owed = new List<int>();
+    string loaded;
     double restX, restY, restWheel, restSide;
 
     public void Load(string line)
     {
+        if (line == loaded) return;
+        loaded = line;
         var parts = line.Split(' ');
         speed = int.Parse(parts[1]);
         left = parts[2][0];
@@ -42,10 +51,18 @@ class Keys
         fresh = true;
     }
 
+    public void Retry(int code)
+    {
+        owed.Add(code);
+    }
+
     public void Release(List<int> events)
     {
+        foreach (var code in owed) events.Add(-code);
+        owed.Clear();
         foreach (var code in held) events.Add(-code);
         held.Clear();
+        solo = tap = 0;
         restX = restY = restWheel = restSide = 0;
         last = -1;
         pauseSince = -1;
@@ -65,12 +82,27 @@ class Keys
         if (fresh) { ignored = down; fresh = false; }
         ignored &= down;
 
+        // os dois juntos são o atalho: nenhum deles vale até ser solto
+        if (both) { ignored |= Pause; solo = tap = 0; }
+        var menu = down & Pause & ~ignored;
+        if (menu != 0)
+        {
+            if (menu != solo) { solo = menu; soloSince = ms; }
+        }
+        else
+        {
+            if (solo != 0 && ms - soloSince < SoloMs) { tap = solo; tapUntil = ms + TapMs; }
+            solo = 0;
+        }
+        if (ms >= tapUntil) tap = 0;
+
         var want = new List<int>();
         var move = new Out();
         if (!Paused)
         {
-            var active = down & ~ignored;
-            if (both) active &= ~Pause;
+            var active = down & ~ignored & ~Pause;
+            if (solo != 0 && ms - soloSince >= SoloMs) active |= solo;
+            active |= tap;
             foreach (var b in buttons)
                 if ((active & b[0]) != 0 && !want.Contains(b[1])) want.Add(b[1]);
             Stick(left, pad.lx, pad.ly, passed, want, ref move);
@@ -80,6 +112,9 @@ class Keys
         foreach (var code in held)
             if (!want.Contains(code)) events.Add(-code);
         held.RemoveAll(code => !want.Contains(code));
+        foreach (var code in owed)
+            if (!want.Contains(code) && !events.Contains(-code)) events.Add(-code);
+        owed.Clear();
         foreach (var code in want)
             if (!held.Contains(code)) { events.Add(code); held.Add(code); }
         return move;

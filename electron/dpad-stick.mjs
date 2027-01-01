@@ -6,6 +6,7 @@ import { cleanKeys, cleanMacros, cleanTurbo, extrasLine, keysLine } from './brid
 
 const BLOCKED_MS = 3_000
 const BLOCKED_TIMES = 3
+const CLOSE_MS = 3_000
 const ZERO = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 }
 
 // só entra valor do formato certo; o resto fica como estava
@@ -25,7 +26,7 @@ function clean(patch, base) {
   return out
 }
 
-export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {}, onIgnored = () => {}, now = Date.now }) {
+export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vigem, onChange = () => {}, onIgnored = () => {}, onReconnect = () => {}, now = Date.now }) {
   let on = false
   // os ajustes da pessoa e, por cima, os do perfil do jogo aberto (só na memória)
   let base = ZERO
@@ -48,6 +49,9 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   let second = false
   // teclado e mouse pausado pelo atalho no controle
   let paused = false
+  // a ponte antiga que ainda está saindo numa troca de modo, e se houve uma troca
+  let leaving = null
+  let switched = false
 
   const settings = () => override ?? base
   const asKeys = () => settings().mode === 'keys'
@@ -95,6 +99,9 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     }
     if (line === 'ligado' || line === 'ligado religar') {
       second = line !== 'ligado'
+      // a troca de modo pode acontecer com o jogo aberto e a tela fechada
+      if (second && switched) onReconnect()
+      switched = false
       try {
         const undo = hidhide.hide()
         child.stdin.write(['limpo', ...undo.map((args) => `desfaz ${args}`), ''].join('\n'))
@@ -146,24 +153,38 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   }
 
   function stop() {
+    leaving = null
     end()
     missing = []
     if (show()) update('off')
   }
 
   // a ponte nasce num modo só. A antiga esquece o que desfazer: terminando depois da nova, mostraria o controle
+  // A nova só nasce quando a antiga sai: até lá o virtual dela existe e pode ser tomado pelo controle real
   function restart() {
     if (!show()) return end()
-    child?.stdin.write('limpo\n')
+    switched = true
+    const old = child
+    if (!old) return connect()
+    old.stdin.write('limpo\n')
     end()
-    connect()
+    update('waiting')
+    leaving = old
+    const go = () => {
+      if (leaving !== old) return
+      leaving = null
+      connect()
+    }
+    old.once('close', go)
+    setTimeout(go, CLOSE_MS).unref?.()
   }
 
   // muda os ajustes e leva à ponte, trocando-a se o modo mudou
   function apply(change) {
     const before = asKeys()
     change()
-    if (on && asKeys() !== before) restart()
+    // com uma troca já esperando, a ponte nova nasce com os ajustes de agora
+    if (on && asKeys() !== before && !leaving) restart()
     else send()
   }
 
