@@ -63,7 +63,7 @@ it('ligado, libera o app e a ponte, e só esconde quando o controle virtual exis
   await say('ligado')
   expect(dpad.state().status).toBe('active')
   expect(calls).toContain('hide')
-  expect(children[0].sent).toBe(`ajuste 1 0 0 0 0\nlimpo\nlimpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
+  expect(children[0].sent).toBe(`ajuste 1 0 0 0 0\nextras - -\nlimpo\nlimpo\ndesfaz ${UNDO[0]}\ndesfaz ${UNDO[1]}\n`)
 })
 
 it('controle desligado: espera e não deixa nada escondido', async () => {
@@ -230,4 +230,21 @@ it('guarda a posição do controle real que a ponte informa', async () => {
   await say('eixos 100 -200 0 5 1')
   expect(dpad.axes()).toEqual([100, -200, 0, 5, 1])
   expect(dpad.state().status).toBe('active')
+})
+
+it('manda turbo e macros para a ponte, guarda e deixa o perfil do jogo trocar', async () => {
+  const turbo = [{ button: 'A', hz: 10 }]
+  const { dpad, children, say, saved } = setup({ saved: { on: true, ...ZERO } })
+  dpad.start()
+  await say('ligado')
+  dpad.tune({ turbo })
+  expect(saved()).toEqual({ on: true, ...ZERO, turbo })
+  expect(children[0].sent).toContain('extras 4096:10 -\n')
+  dpad.tune({ turbo: [{ button: 'A', hz: 0 }] })
+  expect(dpad.state().settings.turbo).toEqual(turbo)
+  dpad.game({ ...ZERO, turbo: [] })
+  expect(dpad.state().settings.turbo).toEqual([])
+  expect(children[0].sent.endsWith('extras - -\n')).toBe(true)
+  dpad.game(null)
+  expect(dpad.state().settings.turbo).toEqual(turbo)
 })

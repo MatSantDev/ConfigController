@@ -2,6 +2,7 @@
 // enquanto o virtual existe.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { cleanMacros, cleanTurbo, extrasLine } from './bridge-extras.mjs'
 
 const BLOCKED_MS = 3_000
 const BLOCKED_TIMES = 3
@@ -14,6 +15,10 @@ function clean(patch, base) {
   for (const key of ['lx', 'ly', 'rx', 'ry']) {
     if (Number.isFinite(patch?.[key])) out[key] = Math.min(50, Math.max(0, Math.round(patch[key])))
   }
+  const turbo = cleanTurbo(patch?.turbo)
+  if (turbo) out.turbo = turbo
+  const macros = cleanMacros(patch?.macros)
+  if (macros) out.macros = macros
   return out
 }
 
@@ -43,7 +48,7 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   const save = () => writeFileSync(file, JSON.stringify({ on, ...base }))
   function send() {
     const { dpad, lx, ly, rx, ry } = settings()
-    child?.stdin.write(`ajuste ${dpad ? 1 : 0} ${lx} ${ly} ${rx} ${ry}\n`)
+    child?.stdin.write(`ajuste ${dpad ? 1 : 0} ${lx} ${ly} ${rx} ${ry}\n${extrasLine(settings())}\n`)
   }
 
   const state = () => ({ on, status, missing, settings: settings(), ...(override ? { fromGame: true } : {}), ...(message ? { message } : {}), ...(second && status === 'active' ? { reconnect: true } : {}) })
