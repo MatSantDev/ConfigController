@@ -3,9 +3,30 @@ import { ConfigRecord } from '../../domain/config-record'
 import type { SavedProfile } from '../../domain/library'
 import { CFG_SIZE } from '../../domain/packet'
 import { defaultSlot } from '../../domain/record'
+import { OUTPUTS, STICK_USES, type Virtual } from '../../domain/virtual'
 import { BUTTON, FEATURE } from './change-text'
+import { STICK_NAMES } from './KeyMapping'
 import { functionName } from './names'
 import { MODES, triggerText } from './TurboMacros'
+
+const label = (list: ReadonlyArray<readonly [string, string]>, id: string) => list.find(([key]) => key === id)?.[1] ?? id
+
+function virtualLines(virtual: Virtual): string[] {
+  const zones = [
+    `Zona morta esquerdo: horizontal ${virtual.lx}%, vertical ${virtual.ly}%`,
+    `Zona morta direito: horizontal ${virtual.rx}%, vertical ${virtual.ry}%`,
+  ]
+  if (virtual.mode === 'keys' && virtual.keys) {
+    const { keys } = virtual
+    return ['Controle vira teclado e mouse',
+      ...STICK_NAMES.map(([side, name]) => `${name}: ${label(STICK_USES, keys[side])}`),
+      ...Object.entries(keys.buttons).map(([input, output]) => `${functionName(input)}: ${label(OUTPUTS, output!)}`),
+      ...zones]
+  }
+  return [`Direcional como analógico: ${virtual.dpad ? 'sim' : 'não'}`, ...zones,
+    ...(virtual.turbo ?? []).map((t) => `Turbo no ${functionName(t.button)}: ${t.hz} por segundo`),
+    ...(virtual.macros ?? []).map((m) => `Macro ${m.name}: ${triggerText(m.trigger)}, ${MODES[m.mode]}`)]
+}
 
 export function summarize({ slot, mode, macros, virtual }: SavedProfile): [string, string[]][] {
   const blank = ConfigRecord.fromBytes(new Uint8Array(CFG_SIZE)).toDoc()
@@ -37,12 +58,6 @@ export function summarize({ slot, mode, macros, virtual }: SavedProfile): [strin
       ...(slot.led_single.flag === 'enabled' ? [`Cor fixa: ${[...new Set(slot.led_single.colors)].slice(0, 4).join(', ')}`] : []),
     ]],
     ['Macros', macros?.length ? macros.map((m) => `${m.name || 'Sem nome'}, no botão ${button(m.trigger.replace('Menu', 'Start'))}`) : ['Nenhuma']],
-    ['Controle virtual', virtual
-      ? [`Direcional como analógico: ${virtual.dpad ? 'sim' : 'não'}`,
-          `Zona morta esquerdo: horizontal ${virtual.lx}%, vertical ${virtual.ly}%`,
-          `Zona morta direito: horizontal ${virtual.rx}%, vertical ${virtual.ry}%`,
-          ...(virtual.turbo ?? []).map((t) => `Turbo no ${functionName(t.button)}: ${t.hz} por segundo`),
-          ...(virtual.macros ?? []).map((m) => `Macro ${m.name}: ${triggerText(m.trigger)}, ${MODES[m.mode]}`)]
-      : ['O perfil não mexe nele']],
+    ['Controle virtual', virtual ? virtualLines(virtual) : ['O perfil não mexe nele']],
   ]
 }

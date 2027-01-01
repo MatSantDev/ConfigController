@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PRESETS } from '../../domain/virtual'
 import { DpadStick } from './DpadStick'
 
 const settings = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 }
@@ -62,4 +63,22 @@ it('mostra o erro que veio do app e pede para religar quando o virtual é o joga
   desktop({ ...off, on: true, status: 'active', reconnect: true })
   render(<DpadStick />)
   expect(await screen.findByText(/Desligue e ligue o controle/)).toBeInTheDocument()
+})
+
+it('escolhe teclado e mouse com o modelo de área de trabalho', async () => {
+  const { tune } = desktop({ ...off, on: true, status: 'waiting' })
+  render(<DpadStick />)
+  await userEvent.click(await screen.findByRole('radio', { name: 'Teclado e mouse' }))
+  expect(tune).toHaveBeenLastCalledWith({ mode: 'keys', keys: PRESETS.desktop })
+  expect(screen.getByRole('button', { name: 'Teclas' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByRole('button', { name: 'Turbo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Direcional como analógico esquerdo' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('radio', { name: 'Xbox 360' }))
+  expect(tune).toHaveBeenLastCalledWith({ mode: 'xbox' })
+})
+
+it('diz quando o teclado e mouse está pausado', async () => {
+  desktop({ ...off, on: true, status: 'active', paused: true, settings: { ...settings, mode: 'keys', keys: PRESETS.game } })
+  render(<DpadStick />)
+  expect(await screen.findByText(/^Pausado\./)).toBeInTheDocument()
 })

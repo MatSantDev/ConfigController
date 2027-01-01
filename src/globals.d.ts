@@ -6,6 +6,8 @@ interface DpadStickState {
   missing: ('vigem' | 'hidhide')[]
   message?: string
   reconnect?: boolean
+  // teclado e mouse pausado pelo atalho no controle
+  paused?: boolean
   settings: import('./domain/virtual').Virtual
   // os ajustes em uso são os do perfil do jogo aberto
   fromGame?: boolean

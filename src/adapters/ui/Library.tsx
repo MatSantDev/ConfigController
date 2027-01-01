@@ -87,7 +87,7 @@ export function LibraryCard({ slot, target, mode, macroCount, readMacros, onAppl
             <button type="button" aria-expanded={seeing === p.name} aria-label={`Ver ${p.name}`} onClick={() => setSeeing(seeing === p.name ? null : p.name)}>
               {seeing === p.name ? 'Fechar' : 'Ver'}
             </button>
-            <button type="button" disabled={p.mode !== mode} aria-label={`Aplicar ${p.name}`} onClick={() => { onApply(p); if (p.virtual) void desktop?.tuneVirtual?.(p.virtual) }}>{`Aplicar no ${target}`}</button>
+            <button type="button" disabled={p.mode !== mode} aria-label={`Aplicar ${p.name}`} onClick={() => { onApply(p); if (p.virtual) void desktop?.tuneVirtual?.({ mode: 'xbox', ...p.virtual }) }}>{`Aplicar no ${target}`}</button>
             <button type="button" aria-label={`${removing === p.name ? 'Confirmar: apagar' : 'Apagar'} ${p.name}`}
               onClick={() => { if (removing === p.name) profileStore.remove(p); setRemoving(removing === p.name ? null : p.name) }}>
               {removing === p.name ? 'Confirmar' : 'Apagar'}

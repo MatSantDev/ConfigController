@@ -43,3 +43,12 @@ it('lista os turbos e as macros do controle virtual', () => {
   expect(s['Controle virtual']).toContain('Turbo no X: 12 por segundo')
   expect(s['Controle virtual']).toContain('Macro Pulo: LB + Direcional cima, enquanto segura')
 })
+
+it('diz o que cada entrada vira no teclado e mouse', () => {
+  const virtual = { dpad: true, lx: 0, ly: 0, rx: 0, ry: 0, mode: 'keys' as const, keys: { speed: 5, left: 'wasd' as const, right: 'mouse' as const, buttons: { A: 'Space' } } }
+  const lines = summarize({ ...saved(), virtual }).find(([title]) => title === 'Controle virtual')![1]
+  expect(lines).toContain('Controle vira teclado e mouse')
+  expect(lines).toContain('A: Espaço')
+  expect(lines).toContain('Analógico esquerdo: W A S D')
+  expect(lines.join()).not.toContain('Direcional como analógico')
+})

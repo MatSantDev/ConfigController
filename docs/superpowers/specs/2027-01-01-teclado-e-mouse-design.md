@@ -16,7 +16,7 @@ Usar o controle onde não há suporte a controle: jogos só de teclado e mouse e
   - um ajuste de velocidade (1 a 10) vale para mouse e rolagem;
   - dois modelos que preenchem tudo e podem ser editados: **Área de trabalho** e **Jogo**;
   - as zonas mortas continuam; o turbo e as macros do app não aparecem e não valem.
-- **Voltar + Início** segurados por 2 segundos pausam e retomam. A tela avisa quando está pausado.
+- **Menos (−) + Mais (+)** segurados por 2 segundos pausam e retomam. A tela avisa quando está pausado.
 - A escolha é salva no perfil, como os outros ajustes do controle virtual, e vale com o jogo aberto
   desde que a chave esteja ligada. Perfil salvo antes desta versão pede Xbox 360.
 
