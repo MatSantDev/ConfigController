@@ -248,3 +248,47 @@ it('manda turbo e macros para a ponte, guarda e deixa o perfil do jogo trocar', 
   dpad.game(null)
   expect(dpad.state().settings.turbo).toEqual(turbo)
 })
+
+const keys = { speed: 5, left: 'wasd', right: 'mouse', buttons: { A: 'Space' } }
+
+it('trocar para teclado e mouse reinicia a ponte nesse modo, sem a antiga desfazer o esconder', async () => {
+  const { dpad, children, say } = setup()
+  dpad.set(true)
+  await say('ligado')
+  dpad.tune({ mode: 'keys', keys })
+  expect(children).toHaveLength(2)
+  expect(children[0].sent.endsWith('limpo\n')).toBe(true)
+  expect(children[0].stdin.writableEnded).toBe(true)
+  expect(children[1].args).toEqual(['bridge.exe', 'cli.exe', 'teclas'])
+  expect(children[1].sent).toContain('teclas 5 w m 4096:57\n')
+  dpad.tune({ keys: { ...keys, speed: 7 } })
+  expect(children).toHaveLength(2)
+  expect(children[1].sent).toContain('teclas 7 w m 4096:57\n')
+})
+
+it('teclado e mouse não exige o ViGEmBus', () => {
+  const { dpad } = setup({ vigem: false })
+  expect(dpad.set(true)).toMatchObject({ status: 'missing', missing: ['vigem'] })
+  expect(dpad.tune({ mode: 'keys', keys })).toMatchObject({ status: 'waiting', missing: [] })
+})
+
+it('perfil de jogo sem modo pede Xbox 360, e ao fechar volta o teclado', () => {
+  const { dpad, children } = setup({ saved: { on: true, mode: 'keys', keys } })
+  dpad.start()
+  dpad.game({ dpad: true, lx: 0, ly: 0, rx: 0, ry: 0 })
+  expect(children).toHaveLength(2)
+  expect(children[1].args).toEqual(['bridge.exe', 'cli.exe'])
+  dpad.game(null)
+  expect(children).toHaveLength(3)
+  expect(children[2].args).toEqual(['bridge.exe', 'cli.exe', 'teclas'])
+})
+
+it('mostra que está pausado', async () => {
+  const { dpad, say } = setup({ saved: { on: true, mode: 'keys', keys } })
+  dpad.start()
+  await say('ligado')
+  await say('pausado')
+  expect(dpad.state().paused).toBe(true)
+  await say('retomado')
+  expect(dpad.state().paused).toBeUndefined()
+})

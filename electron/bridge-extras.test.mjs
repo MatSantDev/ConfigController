@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { cleanMacros, cleanTurbo, extrasLine } from './bridge-extras.mjs'
+import { OUTPUTS } from '../src/domain/virtual'
+import { cleanKeys, cleanMacros, cleanTurbo, extrasLine, keysLine } from './bridge-extras.mjs'
 
 const step = { ms: 50, buttons: ['A', 'LT'], ls: [0, 127], rs: [127, 255] }
 const macro = { name: 'Pulo', trigger: ['LB', 'Up'], mode: 'hold', intervalMs: 20, steps: [step, { ...step, ms: 0, buttons: [] }] }
@@ -17,4 +18,16 @@ it('recusa a lista inteira se um item não serve para a linha', () => {
   for (const bad of [null, [{ ...macro, trigger: [] }], [{ ...macro, mode: 'x' }], [{ ...macro, steps: [{ ...step, ms: '5' }] }], [{ ...macro, steps: [{ ...step, ls: [0] }] }]]) {
     expect(cleanMacros(bad)).toBeNull()
   }
+})
+
+it('linha das teclas', () => {
+  expect(keysLine({ speed: 5, left: 'wasd', right: 'mouse', buttons: { A: 'Space', RT: 'MouseLeft', Up: 'Up' } }))
+    .toBe('teclas 5 w m 4096:57,131072:513,1:328')
+  expect(keysLine({ speed: 1, left: 'none', right: 'scroll', buttons: {} })).toBe('teclas 1 n s -')
+  expect(keysLine(undefined)).toBe('teclas 5 n n -')
+  expect(cleanKeys({ speed: 5, left: 'none', right: 'none', buttons: { A: 'Nada' } })).toBeNull()
+})
+
+it('todo nome oferecido na tela tem código', () => {
+  for (const [id] of OUTPUTS) expect(cleanKeys({ speed: 5, left: 'none', right: 'none', buttons: { A: id } })).not.toBeNull()
 })

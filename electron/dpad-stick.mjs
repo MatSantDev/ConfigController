@@ -1,8 +1,8 @@
-// Liga e desliga a ponte do direcional (bridge/Bridge.cs), guarda a escolha e esconde o controle real só
+// Liga e desliga a ponte do controle virtual (bridge/Bridge.cs), guarda a escolha e esconde o controle real só
 // enquanto o virtual existe.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { cleanMacros, cleanTurbo, extrasLine } from './bridge-extras.mjs'
+import { cleanKeys, cleanMacros, cleanTurbo, extrasLine, keysLine } from './bridge-extras.mjs'
 
 const BLOCKED_MS = 3_000
 const BLOCKED_TIMES = 3
@@ -19,6 +19,9 @@ function clean(patch, base) {
   if (turbo) out.turbo = turbo
   const macros = cleanMacros(patch?.macros)
   if (macros) out.macros = macros
+  if (patch?.mode === 'xbox' || patch?.mode === 'keys') out.mode = patch.mode
+  const map = cleanKeys(patch?.keys)
+  if (map) out.keys = map
   return out
 }
 
@@ -43,15 +46,19 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
   let drops = 0
   // o virtual ficou atrás do real: o jogo o trata como jogador 2 até o controle ser religado
   let second = false
+  // teclado e mouse pausado pelo atalho no controle
+  let paused = false
 
   const settings = () => override ?? base
+  const asKeys = () => settings().mode === 'keys'
   const save = () => writeFileSync(file, JSON.stringify({ on, ...base }))
   function send() {
     const { dpad, lx, ly, rx, ry } = settings()
-    child?.stdin.write(`ajuste ${dpad ? 1 : 0} ${lx} ${ly} ${rx} ${ry}\n${extrasLine(settings())}\n`)
+    const map = asKeys() ? `${keysLine(settings().keys)}\n` : ''
+    child?.stdin.write(`ajuste ${dpad ? 1 : 0} ${lx} ${ly} ${rx} ${ry}\n${extrasLine(settings())}\n${map}`)
   }
 
-  const state = () => ({ on, status, missing, settings: settings(), ...(override ? { fromGame: true } : {}), ...(message ? { message } : {}), ...(second && status === 'active' ? { reconnect: true } : {}) })
+  const state = () => ({ on, status, missing, settings: settings(), ...(override ? { fromGame: true } : {}), ...(message ? { message } : {}), ...(second && status === 'active' ? { reconnect: true } : {}), ...(paused && child ? { paused: true } : {}) })
 
   function update(next, text) {
     status = next
@@ -106,12 +113,18 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
       if (drops >= BLOCKED_TIMES) return fail('O HidHide está escondendo o controle também da ponte. Desliguei a função.')
       child.stdin.write('limpo\n')
       if (show()) update('waiting')
+    } else if (line === 'pausado' || line === 'retomado') {
+      paused = line === 'pausado'
+      onChange(state())
     } else if (line.startsWith('erro ')) message = line.slice(5)
   }
 
   function connect() {
     drops = 0
-    missing = [...(vigem() ? [] : ['vigem']), ...(hidhide.installed() ? [] : ['hidhide'])]
+    paused = false
+    second = false
+    // teclado e mouse não cria o virtual, então não precisa do ViGEmBus
+    missing = [...(asKeys() || vigem() ? [] : ['vigem']), ...(hidhide.installed() ? [] : ['hidhide'])]
     if (missing.length) return update('missing')
     try {
       if (hidhide.inverted()) return update('error', 'O HidHide está com a lista de programas invertida. Desligue essa opção nele.')
@@ -120,7 +133,7 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     } catch (error) {
       return update('error', error.message)
     }
-    const own = spawn(bridge, [cli], { windowsHide: true })
+    const own = spawn(bridge, asKeys() ? [cli, 'teclas'] : [cli], { windowsHide: true })
     child = own
     update('waiting')
     // linhas e saída de uma ponte já dispensada não valem mais
@@ -136,6 +149,22 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     end()
     missing = []
     if (show()) update('off')
+  }
+
+  // a ponte nasce num modo só. A antiga esquece o que desfazer: terminando depois da nova, mostraria o controle
+  function restart() {
+    if (!show()) return end()
+    child?.stdin.write('limpo\n')
+    end()
+    connect()
+  }
+
+  // muda os ajustes e leva à ponte, trocando-a se o modo mudou
+  function apply(change) {
+    const before = asKeys()
+    change()
+    if (on && asKeys() !== before) restart()
+    else send()
   }
 
   return {
@@ -155,23 +184,24 @@ export function createDpadStick({ file, hidhide, spawn, bridge, cli, appExe, vig
     stop,
     tune(patch) {
       // com um jogo aberto, mexer vale só até ele fechar
-      if (override) override = clean(patch, override)
-      else {
-        base = clean(patch, base)
-        save()
-      }
-      send()
+      apply(() => {
+        if (override) override = clean(patch, override)
+        else {
+          base = clean(patch, base)
+          save()
+        }
+      })
       return state()
     },
     game(virtual) {
       if (!virtual && !override) return
-      override = virtual ? clean(virtual, base) : null
+      // perfil sem modo é de controle: não herda o teclado e mouse
+      apply(() => { override = virtual ? clean(base.mode === 'keys' ? { mode: 'xbox', ...virtual } : virtual, base) : null })
       // ligar sozinho exigiria religar o controle no meio do jogo
       if (override && !on && !ignored) {
         ignored = true
         onIgnored()
       }
-      send()
       onChange(state())
     },
     axes: () => (status === 'active' ? axes : null),
