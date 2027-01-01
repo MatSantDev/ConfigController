@@ -103,6 +103,27 @@ static class E2E
                 Check(s.lx == short.MaxValue && s.ly == 0, "direita um pouco para cima vira direita: " + s.lx + "," + s.ly);
                 Check(s.buttons == 0x0001, "com o direcional desmarcado ele passa como direcional: " + s.buttons);
 
+                // turbo no A e uma macro no LB que aperta o B
+                real.SetAxisValue(Xbox360Axis.LeftThumbX, 0);
+                real.SetAxisValue(Xbox360Axis.LeftThumbY, 0);
+                real.SetButtonsFull(0);
+                real.SubmitReport();
+                bridge.StandardInput.WriteLine("extras 4096:10 256:h:0:5000.8192.127.127.127.127");
+                Thread.Sleep(300);
+                real.SetButtonsFull(0x1100);
+                real.SubmitReport();
+                var on = 0;
+                var off = 0;
+                for (var i = 0; i < 40; i++)
+                {
+                    Thread.Sleep(13);
+                    XInputGetState(output, out s);
+                    if ((s.buttons & 0x1000) != 0) on++; else off++;
+                }
+                Check(on > 0 && off > 0, "o turbo pulsa o A: " + on + " apertado, " + off + " solto");
+                Check((s.buttons & 0x2100) == 0x2000, "a macro aperta o B e esconde o LB: " + s.buttons);
+                bridge.StandardInput.WriteLine("extras - -");
+
                 var v = new Vibration { left = 65535 };
                 XInputSetState(output, ref v);
                 Thread.Sleep(1000);

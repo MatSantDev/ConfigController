@@ -55,7 +55,7 @@ async function build() {
       `-reference:${windows ? join(dirname(csc), 'netstandard.dll') : '/usr/lib/mono/4.8-api/Facades/netstandard.dll'}`,
       // o csc do Windows só entende C# 5: o mcs tem que recusar o mesmo
       ...(windows ? [] : ['-langversion:5']),
-      join(root, 'bridge', 'Mapping.cs'), join(root, 'bridge', 'Bridge.cs'),
+      ...['Mapping.cs', 'Engine.cs', 'Bridge.cs'].map((name) => join(root, 'bridge', name)),
     ], { stdio: 'inherit' })
   } finally {
     rmSync(work, { recursive: true, force: true })

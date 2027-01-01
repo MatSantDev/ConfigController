@@ -6,6 +6,7 @@
 //   saída: "esperando" | "ligado" | "ligado religar" (virtual atrás do real) | "erro <mensagem>"
 //   saída: "eixos <lx> <ly> <rx> <ry> <botões>" do controle real, para o desenho da tela
 //   entrada: "desfaz <argumentos do HidHideCLI>" | "limpo" | "ajuste <direcional 0|1> <lx> <ly> <rx> <ry>"
+//           "extras <turbo> <macros>" (ver Engine.cs)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -41,6 +42,10 @@ static class Bridge
     static volatile bool closed;
     // direcional ligado e a zona morta de cada eixo, em %
     static volatile int[] tune = { 1, 0, 0, 0, 0 };
+    // a linha nova de turbo e macros; quem a carrega é o laço principal, dono do motor
+    static string extras;
+    static readonly Engine engine = new Engine();
+    static readonly Stopwatch clock = Stopwatch.StartNew();
 
     static int Main(string[] args)
     {
@@ -71,6 +76,11 @@ static class Bridge
             {
                 var parts = line.Substring(7).Split(' ');
                 if (parts.Length == 5) tune = Array.ConvertAll(parts, int.Parse);
+                continue;
+            }
+            if (line.StartsWith("extras "))
+            {
+                extras = line;
                 continue;
             }
             lock (undo)
@@ -161,6 +171,8 @@ static class Bridge
                 while (!closed)
                 {
                     State s;
+                    var line = Interlocked.Exchange(ref extras, null);
+                    if (line != null) engine.Load(line);
                     var real = feedback.Real;
                     if (real < 0)
                     {
@@ -173,6 +185,7 @@ static class Bridge
                     if (XInputGetState(real, out s) != 0)
                     {
                         feedback.Real = -1;
+                        engine.Reset();
                         pad.ResetReport();
                         pad.SubmitReport();
                         // com o real fora, o virtual é recriado para pegar o lugar 1 antes de ele voltar
@@ -207,15 +220,24 @@ static class Bridge
     {
         var now = tune;
         var dpad = now[0] != 0;
+        var ms = clock.ElapsedMilliseconds;
+        var p = new Pad { buttons = s.buttons, lt = s.lt, rt = s.rt, lx = s.lx, ly = s.ly, rx = s.rx, ry = s.ry };
+        engine.Filter(ref p, ms);
         short x, y;
-        Mapping.Stick(s.buttons, dpad, Mapping.Axis(s.lx, now[1]), Mapping.Axis(s.ly, now[2]), out x, out y);
-        pad.SetButtonsFull((ushort)(dpad ? s.buttons & ~Mapping.Dpad : s.buttons));
-        pad.SetSliderValue(Xbox360Slider.LeftTrigger, s.lt);
-        pad.SetSliderValue(Xbox360Slider.RightTrigger, s.rt);
-        pad.SetAxisValue(Xbox360Axis.LeftThumbX, x);
-        pad.SetAxisValue(Xbox360Axis.LeftThumbY, y);
-        pad.SetAxisValue(Xbox360Axis.RightThumbX, Mapping.Axis(s.rx, now[3]));
-        pad.SetAxisValue(Xbox360Axis.RightThumbY, Mapping.Axis(s.ry, now[4]));
+        Mapping.Stick(p.buttons, dpad, Mapping.Axis(p.lx, now[1]), Mapping.Axis(p.ly, now[2]), out x, out y);
+        if (dpad) p.buttons = (ushort)(p.buttons & ~Mapping.Dpad);
+        p.lx = x;
+        p.ly = y;
+        p.rx = Mapping.Axis(p.rx, now[3]);
+        p.ry = Mapping.Axis(p.ry, now[4]);
+        engine.Overlay(ref p, ms);
+        pad.SetButtonsFull(p.buttons);
+        pad.SetSliderValue(Xbox360Slider.LeftTrigger, p.lt);
+        pad.SetSliderValue(Xbox360Slider.RightTrigger, p.rt);
+        pad.SetAxisValue(Xbox360Axis.LeftThumbX, p.lx);
+        pad.SetAxisValue(Xbox360Axis.LeftThumbY, p.ly);
+        pad.SetAxisValue(Xbox360Axis.RightThumbX, p.rx);
+        pad.SetAxisValue(Xbox360Axis.RightThumbY, p.ry);
         pad.SubmitReport();
     }
 }
