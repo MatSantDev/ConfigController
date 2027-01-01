@@ -67,6 +67,9 @@ Os testes ficam ao lado de cada arquivo (`*.test.ts`).
 - Antes da primeira gravação de cada conexão, o app baixa um backup. No `.exe` ele
   vai direto para `backups` dentro dos dados do app (`electron/backups.mjs`), com nome que nunca sobrescreve
   outro.
+- Turbo e macros do app fazem parte dos ajustes do controle virtual (`domain/virtual.ts`). O app os manda à
+  ponte numa linha de texto (`electron/bridge-extras.mjs`) e `bridge/Engine.cs` os aplica ao que foi lido do
+  controle: os gatilhos e o turbo antes da zona morta, a saída das macros por último.
 - Copiar ou aplicar um perfil com macros grava junto, na mesma revisão: o plano leva
   `macros`, conferidas todas antes, e `replaceMacros` (o mesmo da restauração) troca as
   do destino. Origem sem macros não apaga as do destino.

@@ -86,6 +86,9 @@ Os automáticos antigos de Downloads vão para a lixeira na primeira vez que est
   macros e controle virtual antes de aplicar
 - **Aviso de bateria ao abrir o jogo**: se a carga não deve dar para uma sessão como as do diário (ou está em
   20% ou menos). Depende de a bandeja ler a bateria, o que pelo receptor 2.4G pode não acontecer
+- **Turbo e macros pelo app** (com o controle virtual): turbo de 1 a 20 toques por segundo por botão e até 50
+  macros, disparadas por 1 ou 2 botões (uma vez, enquanto segura, ou liga e desliga), salvas no perfil. **Ainda
+  não testado no controle real.** L4, R4, PL e PR não servem de gatilho; jogos online podem proibir
 - **Zona morta horizontal e vertical** (só com o controle virtual): de 0 a 50% por eixo e por analógico, com
   desenho ao vivo de onde o controle está e de como o jogo recebe. A biblioteca de perfis guarda esses ajustes,
   e o perfil do jogo os aplica

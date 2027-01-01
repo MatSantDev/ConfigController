@@ -89,7 +89,7 @@ mouse e turbo e macros passam por desenho e aprovação antes do código.
 | Backup automático fora da pasta Downloads | P |
 | Aviso de bateria ao abrir o jogo | P |
 | Controle como teclado e mouse | G |
-| Turbo e macros pelo app | G |
+| Turbo e macros pelo app (feito, falta testar no controle) | G |
 
 - **Ver o perfil da biblioteca:** hoje a lista mostra só o nome, e não dá para saber o que está configurado.
   Mostrar botões trocados, analógicos, gatilhos, vibração, luzes, macros e controle virtual antes de aplicar.

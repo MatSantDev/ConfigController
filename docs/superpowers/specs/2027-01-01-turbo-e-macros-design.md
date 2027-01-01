@@ -50,8 +50,8 @@ turbo que também é gatilho. No máximo 50 macros.
 ## Riscos
 
 - Jogos online podem proibir turbo e macros; a tela avisa.
-- "Preencher apertando no controle" pode ler o controle virtual em vez do real; com macro tocando, o passo
-  sairia com o que a macro manda. A tela para as macros enquanto captura.
+- "Preencher apertando no controle" leria o controle virtual em vez do real, então a tela nova não tem esse
+  botão: os passos são escolhidos à mão ou trazidos da biblioteca.
 
 ## Decisões minhas, para conferir
 
