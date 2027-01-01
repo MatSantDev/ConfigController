@@ -40,7 +40,7 @@ it('cria uma macro com passos da biblioteca e só salva sem conflito', async () 
 it('apaga uma macro e avisa sobre jogos online', async () => {
   const tune = vi.fn()
   render(<TurboMacros settings={{ ...base, macros: [jump] }} tune={tune} />)
-  expect(screen.getByText(/jogos online proíbem/i)).toBeInTheDocument()
+  expect(screen.getByText(/turbo e macros/i)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Apagar Pulo' }))
   expect(tune).toHaveBeenLastCalledWith({ macros: [] })
 })

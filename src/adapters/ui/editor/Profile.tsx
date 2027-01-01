@@ -1,23 +1,15 @@
-import { useState, type ReactNode } from 'react'
 import type { Snapshot } from '../../../application/config-session'
-import type { ProfileMacro, SavedProfile } from '../../../domain/library'
-import { XINPUT_MODE, isPresent } from '../../../domain/macros'
 import { PIDS } from '../../../domain/packet'
-import { gamepadModeName, profileLabel } from '../../../domain/values'
-import { LibraryCard } from '../Library'
+import { gamepadModeName } from '../../../domain/values'
 import type { State } from '../state'
 import { activeProfile, firmware, themeLabel } from './info'
 import { Switch, type Ctx } from './shared'
 
-type ProfileProps = Ctx & { state: State; backup: ReactNode; onDefaults: () => void; onCopy: (to: 0 | 1 | 2, withMacros: boolean) => void; readMacros: () => Promise<ProfileMacro[] | null>; onApply: (saved: SavedProfile) => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
+type ProfileProps = Ctx & { state: State; onDefaults: () => void; autoSave: boolean; onAutoSave: (on: boolean) => void }
 
-export function Profile({ slot, edit, state, backup, onDefaults, onCopy, readMacros, onApply, autoSave, onAutoSave }: ProfileProps) {
+export function Profile({ slot, edit, state, onDefaults, autoSave, onAutoSave }: ProfileProps) {
   const snap = state.snap as Snapshot
   const read = snap.record.toDoc()
-  const recorded = read.slots[state.profile]
-  const macroCount = state.macros[state.profile]?.length
-    ?? (read.gamepad_mode === XINPUT_MODE && recorded.flag === 'enabled' ? recorded.macros.records.filter(isPresent).length : 0)
-  const [withMacros, setWithMacros] = useState(true)
   const pid = snap.info.devicePid
   return (
     <div className="cards">
@@ -32,20 +24,6 @@ export function Profile({ slot, edit, state, backup, onDefaults, onCopy, readMac
           </div>
         </div>
       )}
-      {slot.flag === 'enabled' && (
-        <div className="card">
-          <h3>Copiar este perfil</h3>
-          <div className="row">
-            {([0, 1, 2] as const).filter((i) => i !== state.profile).map((i) => (
-              <button key={i} type="button" onClick={() => onCopy(i, withMacros && macroCount > 0)}>{`Copiar para o ${profileLabel(i)}`}</button>
-            ))}
-          </div>
-          {macroCount > 0 && <Switch label={`Levar as macros junto (${macroCount})`} checked={withMacros} onChange={setWithMacros} />}
-          <p className="hint">{`Substitui os ajustes do destino, que mantém o nome${macroCount > 0 && withMacros ? '; as macros dele também são trocadas' : ' e as macros dele'}. O tema de LED já vale para os três. Nada é gravado antes da revisão.`}</p>
-        </div>
-      )}
-      <LibraryCard key={state.profile} slot={slot} target={profileLabel(state.profile)} mode={read.gamepad_mode} macroCount={macroCount} readMacros={readMacros} onApply={onApply} />
-      {backup}
       <div className="card">
         <h3>Gravação</h3>
         <Switch label="Salvar automaticamente" checked={autoSave} onChange={onAutoSave} />

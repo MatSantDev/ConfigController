@@ -97,7 +97,7 @@ export function Games() {
         )}
       </header>
 
-      {profiles.length === 0 && <p className="game-empty">Salve um perfil na biblioteca (aba Perfil) para cadastrar um jogo.</p>}
+      {profiles.length === 0 && <p className="game-empty">Salve um perfil na biblioteca (aba Perfis) para cadastrar um jogo.</p>}
       {profiles.length > 0 && games.length === 0 && <p className="game-empty">Nenhum jogo ainda. Procure os instalados ou adicione o .exe à mão.</p>}
 
       <ul className="game-list">

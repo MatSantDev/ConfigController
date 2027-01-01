@@ -17,13 +17,15 @@ import { Editor } from './Editor'
 import { Games } from './Games'
 import { activeProfile, firmware } from './editor/info'
 import { ICONS } from './icons'
+import { DpadStick } from './DpadStick'
+import { Profiles } from './editor/Profiles'
 import { Macros } from './Macros'
 import { ManualPage } from './ManualPage'
 import { LivePad } from './Pad'
 import { gameStore } from './library-store'
 import type { Callout, PanelKey } from './pad-geometry'
 import { Review } from './Review'
-import { SavePage } from './SavePage'
+import { PendingBar } from './PendingBar'
 import { initial, reducer } from './state'
 import { TestView } from './TestView'
 import { TurboWatcher } from './TurboCard'
@@ -32,12 +34,10 @@ import './styles/index.css'
 import { useControllerMode } from './useControllerMode'
 import { Version } from './Version'
 
-const LAYOUT_KEY = 'layout'
-
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
-type View = 'config' | 'save' | 'test' | 'games' | 'manual'
-const VIEWS: [View, string][] = [['config', 'Configurar'], ['save', 'Gravar'], ['test', 'Teste ao vivo'], ['games', 'Jogos'], ['manual', 'Manual']]
+type View = 'config' | 'profiles' | 'virtual' | 'test' | 'games' | 'manual'
+const VIEWS: [View, string][] = [['config', 'Configurar'], ['profiles', 'Perfis'], ['virtual', 'Controle virtual'], ['test', 'Teste ao vivo'], ['games', 'Jogos'], ['manual', 'Manual']]
 
 export function App({ wiring }: { wiring: Wiring }) {
   const mode = useControllerMode()
@@ -45,7 +45,6 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const [view, setView] = useState<View>('config')
-  const [split, setSplit] = useState(() => localStorage.getItem(LAYOUT_KEY) !== 'classico')
   const busy = s.phase === 'busy'
   const snap = s.snap
   const { run, report, clearReport } = useRun(dispatch)
@@ -68,11 +67,6 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [macroTurn, setMacroTurn] = useState(0)
   const guard = (go: () => void) => (macroEdited ? setLeaving({ go }) : go())
 
-  function changeLayout() {
-    localStorage.setItem(LAYOUT_KEY, split ? 'classico' : 'lado')
-    setSplit(!split)
-  }
-
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
     const field = jump && document.getElementById(jump.field)
@@ -88,9 +82,9 @@ export function App({ wiring }: { wiring: Wiring }) {
     }
   }, [jump])
 
+  // com valor inválido a barra de alterações já mostra o problema
   function saveNow() {
     if (pending && 'plan' in pending) dispatch({ type: 'review', plan: pending.plan })
-    else guard(() => setView('save'))
   }
 
   function onJump(c: Pick<Callout, 'panel' | 'field'>) {
@@ -106,6 +100,9 @@ export function App({ wiring }: { wiring: Wiring }) {
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
   const review = s.phase === 'review' || leaving !== null
   const activeSlot = live?.slot ?? (snap ? doc.cur_slot : null)
+  const pendbar = unsaved && !autoPlan && (
+    <PendingBar pending={pending!} busy={busy} onReview={(plan) => dispatch({ type: 'review', plan })} onDiscard={() => dispatch({ type: 'discard' })} />
+  )
 
   useGone(connection, busy, unsaved || macroEdited)
 
@@ -171,13 +168,13 @@ export function App({ wiring }: { wiring: Wiring }) {
           {mode && <span className="tag" role="status" aria-label="Modo do controle">{mode}</span>}
         </div>
         <nav className="views" aria-label="Seções">
-          {VIEWS.filter(([key]) => (key !== 'save' || snap) && (key !== 'games' || window.desktop)).map(([key, text]) => (
+          {VIEWS.filter(([key]) => (key !== 'profiles' || snap) && ((key !== 'games' && key !== 'virtual') || window.desktop)).map(([key, text]) => (
             <button key={key} type="button" aria-current={key === view ? 'page' : undefined} onClick={() => (key === view ? undefined : guard(() => setView(key)))}>
-              {key === 'save' && show && !autoPlan ? `${text} (${'problem' in pending! ? '!' : pending!.count})` : text}
+              {text}
             </button>
           ))}
         </nav>
-        {snap && view === 'config' && (
+        {snap && (view === 'config' || view === 'profiles') && (
           <div className="profiles" role="group" aria-label="Perfis">
             {PROFILES.map((i) => (
               <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => (i === s.profile ? undefined : guard(() => dispatch({ type: 'profile', index: i })))}>
@@ -194,8 +191,8 @@ export function App({ wiring }: { wiring: Wiring }) {
 
       {snap && <TurboWatcher found={turbo} onChange={changeTurbo} />}
 
-      <main id="conteudo" className={split && snap && view === 'config' ? 'workbench' : undefined} inert={review}>
-        {view === 'test' ? <TestView dead={playingDead} /> : view === 'games' ? <Games /> : view === 'manual' ? <ManualPage /> : !snap ? (
+      <main id="conteudo" className={snap && view === 'config' ? 'workbench' : undefined} inert={review}>
+        {view === 'test' ? <TestView dead={playingDead} /> : view === 'games' ? <Games /> : view === 'manual' ? <ManualPage /> : view === 'virtual' ? <DpadStick /> : !snap ? (
           <>
             <Landing wiring={wiring} busy={busy} onConnect={connect} />
             {report && (
@@ -206,9 +203,13 @@ export function App({ wiring }: { wiring: Wiring }) {
               </div>
             )}
           </>
-        ) : view === 'save' ? (
-          <SavePage pending={pending} doc={doc} theme={snap.theme} busy={busy} autoSave={autoSave} onAutoSave={changeAutoSave}
-            onReview={(plan) => dispatch({ type: 'review', plan })} onDiscard={() => dispatch({ type: 'discard' })} />
+        ) : view === 'profiles' ? (
+          <fieldset className="bloqueio profiles-view" disabled={busy}>
+            <h1>Perfis</h1>
+            {pendbar}
+            <Profiles state={s} dispatch={dispatch} readMacros={readMacros}
+              backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
+          </fieldset>
         ) : (
           <>
             {/* 3 é a edição lilás, a única cor conhecida */}
@@ -226,16 +227,10 @@ export function App({ wiring }: { wiring: Wiring }) {
               </p>
             </section>
             <fieldset className="bloqueio" disabled={busy}>
-            {unsaved && !autoPlan && (
-              <div className="card pendbar">
-                <span>Há alterações só na tela, ainda não gravadas no controle.</span>
-                <button type="button" className="primary" onClick={saveNow}>Revisar e gravar</button>
-              </div>
-            )}
+            {pendbar}
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={(p) => (p === panel ? undefined : guard(() => setPanel(p)))} changed={changed}
               macros={<Macros key={macroTurn} session={session as ConfigSession} record={snap.record} profile={s.profile} busy={busy} unsaved={unsaved} onSave={saveMacro} onDirty={setMacroEdited} guard={guard} />}
-              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow} unsaved={unsaved} onSaveMacro={saveMacro} readMacros={readMacros}
-              backup={<BackupCard busy={busy} unsaved={unsaved} onExport={exportBackup} onRestore={restore} />} />
+              autoSave={autoSave} onAutoSave={changeAutoSave} turbo={turbo} turboPicks={turboPicks} onTurboPick={pickTurbo} activeSlot={activeSlot!} onSave={saveNow} unsaved={unsaved} onSaveMacro={saveMacro} />
             </fieldset>
           </>
         )}
@@ -248,9 +243,6 @@ export function App({ wiring }: { wiring: Wiring }) {
           <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
           {snap && (
             <div className="session">
-              {view === 'config' && (
-                <button type="button" className="layout-switch" onClick={changeLayout}>{split ? 'Layout clássico' : 'Layout lado a lado'}</button>
-              )}
               <button type="button" disabled={busy} onClick={() => guard(() => { setMacroTurn((n) => n + 1); void reread() })} title="Relê do controle e descarta as edições">{ICONS.reload}Reler</button>
               <button type="button" disabled={busy} onClick={() => guard(() => void disconnect())}>{ICONS.power}Desconectar</button>
             </div>

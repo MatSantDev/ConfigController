@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { AXIS_MAX, axis, type Virtual } from '../../domain/virtual'
 import { SIDES, Slider, Switch } from './editor/shared'
 import { StickZone } from './StickZone'
+import { SubTabs } from './SubTabs'
 import { TurboMacros } from './TurboMacros'
 import { useGamepad } from './useGamepad'
 import { useVirtual } from './useVirtual'
@@ -12,10 +13,13 @@ const DRIVERS = {
   hidhide: ['HidHide', 'https://github.com/nefarius/HidHide/releases/latest'],
 } as const
 
+const PARTS = [['stick', 'Direcional e zona morta'], ['turbo', 'Turbo'], ['macros', 'Macros']] as const
+
 const AXES = [['y', 'andando para os lados, ignorar cima/baixo até'], ['x', 'andando para cima/baixo, ignorar os lados até']] as const
 
 export function DpadStick() {
   const { desktop, state, setState } = useVirtual()
+  const [part, setPart] = useState<(typeof PARTS)[number][0]>('stick')
   if (!desktop || !state) return null
   const tune = (patch: Partial<Virtual>) => {
     // o controle da tela responde na hora; a resposta do app confirma
@@ -23,7 +27,8 @@ export function DpadStick() {
     void desktop.tuneVirtual!(patch).then(setState, () => {})
   }
   return (
-    <div className="cards">
+    <div className="virtual-view">
+      <h1>Controle virtual</h1>
       <section className="card">
         <h3>Controle virtual</h3>
         <Switch label="Controle virtual" checked={state.on}
@@ -42,9 +47,17 @@ export function DpadStick() {
             . Depois de instalar, reinicie o PC e ligue de novo.
           </p>
         )}
-        {state.on && <Tuning settings={state.settings} active={state.status === 'active'} fromGame={state.fromGame} tune={tune} />}
       </section>
-      {state.on && <TurboMacros settings={state.settings} tune={tune} />}
+      {state.on && (
+        <>
+          <SubTabs label="Partes do controle virtual" tabs={PARTS} value={part} onChange={setPart} />
+          {/* escondidas em vez de desmontadas: uma macro pela metade não se perde ao trocar de aba */}
+          <section className="card" hidden={part !== 'stick'}>
+            <Tuning settings={state.settings} active={state.status === 'active'} fromGame={state.fromGame} tune={tune} />
+          </section>
+          <TurboMacros settings={state.settings} tune={tune} part={part} />
+        </>
+      )}
     </div>
   )
 }
@@ -61,6 +74,7 @@ function Tuning({ settings, active, fromGame, tune }: TuningProps) {
         <input type="checkbox" checked={settings.dpad} onChange={(e) => tune({ dpad: e.target.checked })} />
         <span>Direcional como analógico esquerdo</span>
       </label>
+      <div className="stick-pair">
       {SIDES.map(([side, letter, name]) => {
         const at = side === 'left' ? 0 : 2
         // com a ponte ligada o navegador pode estar lendo o virtual: a posição real vem dela
@@ -85,6 +99,7 @@ function Tuning({ settings, active, fromGame, tune }: TuningProps) {
           </div>
         )
       })}
+      </div>
     </>
   )
 }

@@ -29,7 +29,7 @@ e a hora do build.
 | Zona morta por eixo do controle virtual, e ajustes no perfil | **funcionou no controle real** |
 | Perfil por jogo | a troca do perfil ativo e a gravação com um jogo aberto **funcionaram no controle real** (cabo); a aba Jogos e a vigia pela bandeja só têm testes automáticos |
 
-Baixe um backup (aba Perfil) antes de gravar qualquer coisa. O protocolo não é
+Baixe um backup (aba Perfis) antes de gravar qualquer coisa. O protocolo não é
 oficial. Antes da primeira gravação de cada conexão o app também salva um
 `backup-ultimate2-antes-de-gravar.json`; no `.exe` ele vai, sem perguntar, para a pasta
 `%APPDATA%\configcontroller\backups` (menu da bandeja, **Abrir pasta dos backups**), que guarda os 10 mais novos.
@@ -73,14 +73,14 @@ Os automáticos antigos de Downloads vão para a lixeira na primeira vez que est
 - **Diário de jogo**, na aba Jogos: tempo por jogo em 7 dias e no total, e bateria gasta por hora quando
   há leituras suficientes. Só conta com o app na bandeja. Pelo receptor 2.4G a bandeja pode não ler a bateria,
   e a coluna fica em "—"
-- Aba **Gravar** com a lista do que vai mudar, em português, antes de escrever no
+- Barra de alterações com **Descartar** e **Revisar e gravar**, e a lista do que vai mudar, em português, antes de escrever no
   controle
 - Valores ao vivo dos analógicos e gatilhos na própria tela de ajuste
 - Teste de vibração e botão para voltar cada categoria ao padrão
 - Marca na lista o botão que está em turbo, depois de segurado uma vez (se dois
   botões mandam a mesma saída, pergunta qual foi), e indicação de macro ativa em cada botão
-- Dois layouts, lado a lado ou clássico, trocados no botão da barra de baixo
-  (o lado a lado precisa de pelo menos 1100 px de largura)
+- Controle desenhado ao lado dos ajustes em janelas com pelo menos 1100 px de largura
+- Abas **Perfis** (cópia, biblioteca e backup) e **Controle virtual** (direcional e zona morta, turbo e macros do app)
 - Indicação do modo (XInput ou DInput) no topo
 - **Ver** na biblioteca de perfis: mostra botões trocados, analógicos, gatilhos, vibração, giroscópio, luzes,
   macros e controle virtual antes de aplicar

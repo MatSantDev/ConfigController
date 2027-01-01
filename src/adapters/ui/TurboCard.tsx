@@ -62,10 +62,18 @@ interface CardProps {
 }
 
 export function TurboCard({ turbos, label, onPick }: CardProps) {
+  const help = (
+    <details>
+      <summary>Como usar o turbo do controle</summary>
+      <p><strong>Ligar:</strong> segure o botão e aperte Star (★). <strong>Automático:</strong> aperte Star duas vezes.</p>
+      <p><strong>Desligar:</strong> segure o botão e aperte Star até o LED de mapeamento apagar.</p>
+      <p className="hint">O turbo é ligado no próprio controle e não fica na configuração: o app só percebe quando o botão é apertado com ele aberto. Depois de desligar, segure o botão por 1 segundo para a marca sair.</p>
+    </details>
+  )
+  if (!turbos.length) return <div className="card turbo">{help}</div>
   return (
     <fieldset className="card turbo">
-      <legend>Turbo</legend>
-      {turbos.length === 0 && <p role="status">Nenhum turbo percebido. Segure o botão por um instante que ele aparece aqui.</p>}
+      <legend>Turbo do controle</legend>
       {turbos.map(({ id, output, candidates, button }) => (
         <div key={id} role="status">
           {button ? (
@@ -85,9 +93,7 @@ export function TurboCard({ turbos, label, onPick }: CardProps) {
           )}
         </div>
       ))}
-      <p><strong>Ligar:</strong> segure o botão e aperte Star (★). <strong>Automático:</strong> aperte Star duas vezes.</p>
-      <p><strong>Desligar:</strong> segure o botão e aperte Star até o LED de mapeamento apagar.</p>
-      <p className="hint">O turbo é ligado no próprio controle e não fica na configuração: o app só percebe quando o botão é apertado com ele aberto. Depois de desligar, segure o botão por 1 segundo para a marca sair.</p>
+      {help}
     </fieldset>
   )
 }

@@ -1,9 +1,7 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
 import type { Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
-import type { ProfileMacro } from '../../domain/library'
 import type { MacroDraft } from '../../domain/macros'
-import type { ProfileIndex } from '../../domain/values'
 import { defaultSlot } from '../../domain/record'
 import { resetSection, type Section } from '../../domain/reset'
 import { turboSources } from '../../domain/turbo'
@@ -17,7 +15,6 @@ import { Profile } from './editor/Profile'
 import { Ranges } from './editor/Ranges'
 import { Rumble } from './editor/Rumble'
 import type { Ctx } from './editor/shared'
-import { DpadStick } from './DpadStick'
 import { ICONS } from './icons'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
@@ -33,9 +30,8 @@ interface Props {
   panel: PanelKey
   onPanel: (p: PanelKey) => void
   changed: ReadonlySet<string>
-  // macros e backup gravam direto, por isso vêm prontos de quem tem a sessão
+  // as macros gravam direto, por isso vêm prontas de quem tem a sessão
   macros?: ReactNode
-  backup?: ReactNode
   autoSave: boolean
   onAutoSave: (on: boolean) => void
   turbo: ReadonlySet<InputId>
@@ -47,19 +43,13 @@ interface Props {
   onSave: () => void
   unsaved: boolean
   onSaveMacro: (draft: MacroDraft) => void
-  // as macros de um perfil com os passos; null = não deu para ler
-  readMacros: (n: ProfileIndex) => Promise<ProfileMacro[] | null>
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macros, backup, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave, unsaved, onSaveMacro, readMacros }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macros, autoSave, onAutoSave, turbo, turboPicks, onTurboPick, activeSlot, onSave, unsaved, onSaveMacro }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
   const edit = (fn: (s: Slot) => void) => dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) })
-  const copy = async (to: ProfileIndex, withMacros: boolean) => {
-    const macros = withMacros ? await readMacros(n) : []
-    if (macros) dispatch({ type: 'copy', from: n, to, macros })
-  }
   const ctx: Ctx = { slot, edit, dirty: (path) => changed.has(`slots/${n}/${path}`) }
   const title = (PANELS.find(([k]) => k === panel) as [PanelKey, string])[1]
   const empty = (
@@ -83,10 +73,10 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macros, backu
   const body: Record<PanelKey, () => ReactNode> = {
     buttons: () => <Buttons key={`${n}${JSON.stringify(recorded.slots[n].macros)}`} {...ctx} profile={n} unsaved={unsaved} onSaveMacro={onSaveMacro}
       turbos={turbos} onTurboPick={onTurboPick} marked={activeSlot > 2 || activeSlot === n} onMacros={() => onPanel('macros')} />,
-    sticks: () => <><Ranges {...ctx} sec="sticks" /><DpadStick /></>,
+    sticks: () => <><Ranges {...ctx} sec="sticks" /></>,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
-    profile: () => <Profile {...ctx} state={state} backup={backup} autoSave={autoSave} onAutoSave={onAutoSave} onCopy={(to, withMacros) => void copy(to, withMacros)} readMacros={() => readMacros(n)} onApply={(saved) => dispatch({ type: 'apply', saved })} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
+    profile: () => <Profile {...ctx} state={state} autoSave={autoSave} onAutoSave={onAutoSave} onDefaults={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, d.slots[n].name).slots[n]) })} />,
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} dirtyGyro={[...changed].some((p) => p.startsWith(`slots/${n}/sixaxis/`))} onSave={onSave} />,
     macros: () => macros,

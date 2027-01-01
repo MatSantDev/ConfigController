@@ -8,6 +8,7 @@ import { Pad } from './Pad'
 import { BatteryCard } from './BatteryCard'
 import { ReflexTest } from './ReflexTest'
 import { StickTest } from './StickTest'
+import { SubTabs } from './SubTabs'
 import { useGamepad } from './useGamepad'
 
 const SHOWN_APART: InputId[] = ['LT', 'RT', 'LStick', 'RStick']
@@ -75,8 +76,11 @@ function useDinput() {
   return { state, problem, opened, open }
 }
 
+const PARTS = [['buttons', 'Botões'], ['sticks', 'Analógicos'], ['reflex', 'Reflexo e bateria']] as const
+
 export function TestView({ dead = null }: { dead?: { left: number; right: number } | null }) {
   const gamepad = useGamepad()
+  const [part, setPart] = useState<(typeof PARTS)[number][0]>('buttons')
   const dinput = useDinput()
   const snapshot = dinput.state?.snapshot ?? gamepad.snapshot
   const name = dinput.state ? 'Receptor em modo DInput' : gamepad.name
@@ -105,7 +109,16 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
       {!snapshot.standard && (
         <p className="warn">O navegador não reconheceu o formato deste controle: os botões podem não acender. Use o receptor 2.4G ou o cabo.</p>
       )}
+      <SubTabs label="Partes do teste" tabs={PARTS} value={part} onChange={setPart} />
+      {/* escondidas em vez de desmontadas: a contagem dos botões e as medidas continuam */}
+      <div hidden={part !== 'buttons'}>
       <div className="test-pad"><Pad input={toLive(snapshot)} done={done} /></div>
+      <div className="card">
+        <h3>Últimos acionados</h3>
+        {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
+      </div>
+      </div>
+      <div hidden={part !== 'sticks'}>
       <div className="cards test-cards">
         <div className="card">
           <h3>Gatilhos e analógicos</h3>
@@ -116,11 +129,14 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
           <p className="hint">Esquerdo: X {snapshot.left.x.toFixed(2)} · Y {snapshot.left.y.toFixed(2)}</p>
           <p className="hint">Direito: X {snapshot.right.x.toFixed(2)} · Y {snapshot.right.y.toFixed(2)}</p>
         </div>
-        <div className="card">
-          <h3>Últimos acionados</h3>
-          {log.length === 0 ? <p className="hint">Nada ainda.</p> : <ol className="log">{log.map((e) => <li key={e.key}>{e.text}</li>)}</ol>}
-        </div>
       </div>
+      <StickTest snapshot={snapshot} ready={name !== null} dead={dead} />
+      </div>
+      <div hidden={part !== 'reflex'}>
+      <ReflexTest snapshot={snapshot} ready={name !== null} />
+      <BatteryCard />
+      </div>
+      <div hidden={part !== 'buttons'}>
       <div className="card check">
         <div className="check-head">
           <h3>Checagem dos botões</h3>
@@ -132,15 +148,13 @@ export function TestView({ dead = null }: { dead?: { left: number; right: number
           {checked.map((id) => <li key={id} className={presses[id] ? 'done' : undefined}>{presses[id] ? `${NAMES[id]} ×${presses[id]}` : NAMES[id]}</li>)}
         </ul>
       </div>
-      <StickTest snapshot={snapshot} ready={name !== null} dead={dead} />
-      <ReflexTest snapshot={snapshot} ready={name !== null} />
-      <BatteryCard />
       {dinput.state?.battery != null && <p className="link-pill">{`bateria ${dinput.state.battery}%`}</p>}
       <p className="hint">No modo XInput, o controle não informa L4, R4, PL, PR nem Star. Para testar L4, R4, PL e PR, use o receptor no modo DInput (o Star não aparece em nenhum modo).</p>
       {'hid' in navigator && !dinput.state && (
         <button type="button" disabled={dinput.opened} onClick={() => void dinput.open()}>{dinput.opened ? 'Aperte um botão no controle…' : 'Ler botões extras (modo DInput)'}</button>
       )}
       {dinput.problem && <p className="warn" role="alert">{dinput.problem}</p>}
+      </div>
     </section>
   )
 }

@@ -21,7 +21,7 @@ hora do build no app. A cada entrega, rodar `npm run dist` para atualizar o
 O `dist` gera só o instalador, com `compression=store` (mais rápido e do mesmo tamanho).
 
 A aba de macros se ajusta à largura do próprio quadro (container query em
-`styles/macros.css`), então vale para o layout lado a lado, o clássico e a janela
+`styles/macros.css`), então vale para o layout lado a lado e a janela
 pequena. Os passos têm duas vistas sobre a mesma lista: `Timeline.tsx` (blocos; contas em
 `src/domain/timeline.ts`) e `MacroSteps.tsx` (lista). `StepEditor.tsx` é o passo aberto, igual nas duas.
 O arrasto fica só na tela até soltar. A prévia (`MacroPreview.tsx`, regras em `macro-preview.ts`) move o

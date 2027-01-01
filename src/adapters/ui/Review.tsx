@@ -29,7 +29,7 @@ function Change({ what, before, after }: { what: string; before: string; after: 
   )
 }
 
-// campo por campo, antes -> depois; serve à aba Gravar e à confirmação
+// campo por campo, antes -> depois; usada na confirmação
 export function Changes({ plan, doc, theme }: Pick<Props, 'plan' | 'doc' | 'theme'>) {
   const before = plan.base.toDoc()
   return (

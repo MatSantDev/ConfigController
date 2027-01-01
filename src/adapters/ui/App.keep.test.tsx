@@ -45,7 +45,7 @@ async function write(click: (n: string | RegExp) => Promise<void>) {
 
 it('copiar um perfil leva as macros, com os passos', async () => {
   const { click, inController } = await open()
-  await click('Perfil')
+  await click('Perfis')
   await click('Copiar para o Perfil 2')
   await screen.findByText(/copiado para o Perfil 2, com as macros/)
   await write(click)
@@ -55,7 +55,7 @@ it('copiar um perfil leva as macros, com os passos', async () => {
 
 it('copiar sem as macros mantém as do destino', async () => {
   const { user, click, inController } = await open()
-  await click('Perfil')
+  await click('Perfis')
   await user.click(screen.getByRole('switch', { name: /Levar as macros junto/ }))
   await click('Copiar para o Perfil 2')
   await screen.findByText(/copiado para o Perfil 2\. Falta/)
@@ -65,7 +65,7 @@ it('copiar sem as macros mantém as do destino', async () => {
 
 it('perfil da biblioteca guarda e devolve as macros', async () => {
   const { user, click, inController } = await open()
-  await click('Perfil')
+  await click('Perfis')
   await user.clear(screen.getByRole('textbox', { name: 'Nome na biblioteca' }))
   await user.type(screen.getByRole('textbox', { name: 'Nome na biblioteca' }), 'Corrida')
   await click('Salvar na biblioteca')
@@ -82,7 +82,7 @@ it('restaurar junta as bibliotecas do arquivo sem trocar as deste PC', async () 
   macroStore.write([m('Minha', 10)])
   const texts: Blob[] = []
   const make = vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => { texts.push(b as Blob); return 'blob:x' })
-  await click('Perfil')
+  await click('Perfis')
   await click('Baixar backup')
   await screen.findByText('Backup baixado.')
   make.mockRestore()
@@ -99,7 +99,7 @@ it('restaurar junta as bibliotecas do arquivo sem trocar as deste PC', async () 
 
 it('backup com biblioteca estragada avisa e ainda deixa restaurar o controle', async () => {
   const { user, click } = await open()
-  await click('Perfil')
+  await click('Perfis')
   const { record } = await (async () => { const t = new DemoTransport(); return new ConfigSession(t, t, FAST).connect() })()
   const registro = Array.from(record.toBytes(), (x) => x.toString(16).padStart(2, '0')).join('')
   const file = { formato: 'ultimate2-backup-1', tema: 2, registro, macros: [], bibliotecas: { perfis: [{ name: 'x' }], macros: [] } }
@@ -176,7 +176,7 @@ it('se a gravação da macro falha, os passos editados continuam na tela', async
 
 it('se as macros da cópia falham no meio, a tela mostra o que ficou no controle', async () => {
   const { click } = await open()
-  await click('Perfil')
+  await click('Perfis')
   await click('Copiar para o Perfil 2')
   await screen.findByText(/com as macros/)
   await click('Revisar e gravar')

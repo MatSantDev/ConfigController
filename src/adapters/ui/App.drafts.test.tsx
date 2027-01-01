@@ -21,10 +21,10 @@ it('baixar backup não descarta as edições pendentes', async () => {
   URL.revokeObjectURL = () => {}
   const { user } = await demo()
   await user.selectOptions(screen.getByLabelText('A'), 'B')
-  await click(user, 'Perfil')
+  await click(user, 'Perfis')
   await click(user, 'Baixar backup')
   await screen.findByText('Backup baixado.')
-  expect(screen.getByRole('button', { name: 'Gravar (1)' })).toBeInTheDocument()
+  expect(screen.getByText(/^1 alteração só na tela/)).toBeInTheDocument()
 })
 
 it('macro com valor inválido avisa e mantém os passos na tela', async () => {

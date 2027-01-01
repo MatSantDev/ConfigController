@@ -11,7 +11,7 @@ async function open() {
   const t = new DemoTransport()
   const view = render(<App wiring={{ supported: true, openKnown: async () => ({ session: new ConfigSession(t, t, FAST) }), openReal: async () => null, onInput: () => () => {} }} />)
   await screen.findByText('Configuração lida do controle.')
-  await userEvent.click(screen.getByRole('button', { name: 'Perfil' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Perfis' }))
   return view
 }
 
@@ -27,8 +27,11 @@ it('salva um perfil, continua lá ao reabrir, aplica em outro e apaga com confir
   await user.click(screen.getByRole('button', { name: 'Perfil 2' }))
   await user.click(screen.getByRole('button', { name: 'Aplicar Corrida' }))
   expect(screen.getByText(/"Corrida" aplicado no Perfil 2/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Revisar e gravar' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Configurar' }))
+  await user.click(screen.getByRole('button', { name: 'Perfil' }))
   expect(screen.getByRole('textbox', { name: 'Nome do perfil' })).toHaveValue('Corrida')
-  expect(screen.getByRole('button', { name: /^Gravar \(\d+\)/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Perfis' }))
 
   await user.click(screen.getByRole('button', { name: 'Apagar Corrida' }))
   await user.click(screen.getByRole('button', { name: 'Confirmar: apagar Corrida' }))
@@ -59,9 +62,10 @@ it('o nome já vem do perfil, e o botão diz se a cópia da biblioteca está em 
   expect(screen.getByRole('button', { name: 'Salvo na biblioteca' })).toBeDisabled()
 
   // mudou o perfil depois de salvar: a cópia ficou para trás
+  await user.click(screen.getByRole('button', { name: 'Configurar' }))
   await user.click(screen.getByRole('button', { name: 'Vibração' }))
   fireEvent.change(screen.getAllByRole('slider')[0]!, { target: { value: '2' } })
-  await user.click(screen.getByRole('button', { name: 'Perfil' }))
+  await user.click(screen.getByRole('button', { name: 'Perfis' }))
   await user.click(screen.getByRole('button', { name: 'Atualizar na biblioteca' }))
   expect(screen.getByRole('button', { name: 'Salvo na biblioteca' })).toBeDisabled()
 })

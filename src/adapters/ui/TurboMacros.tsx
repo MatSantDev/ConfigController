@@ -12,9 +12,10 @@ export const triggerText = (trigger: readonly string[]) => trigger.map(functionN
 const options = STEP_BUTTONS.map((b) => <option key={b} value={b}>{functionName(b)}</option>)
 const NEW: AppMacro = { name: '', trigger: ['LB'], mode: 'once', intervalMs: 0, steps: [] }
 
-interface Props { settings: Virtual; tune: (patch: Partial<Virtual>) => void }
+// part = qual das duas está à vista; ausente = as duas
+interface Props { settings: Virtual; tune: (patch: Partial<Virtual>) => void; part?: string }
 
-export function TurboMacros({ settings, tune }: Props) {
+export function TurboMacros({ settings, tune, part }: Props) {
   const turbo = settings.turbo ?? []
   const macros = settings.macros ?? []
   const [button, setButton] = useState('A')
@@ -31,11 +32,10 @@ export function TurboMacros({ settings, tune }: Props) {
   }
 
   return (
-    <section className="card">
-      <h3>Turbo e macros</h3>
-      <p className="hint">Tocados pelo app, no controle virtual. Alguns jogos online proíbem turbo e macros: confira antes de usar.</p>
-
-      <h4>Turbo</h4>
+    <>
+    <section className="card" hidden={part !== undefined && part !== 'turbo'}>
+      <h3>Turbo do app</h3>
+      <p className="hint">Tocado pelo app, no controle virtual. Alguns jogos online proíbem turbo e macros: confira antes de usar.</p>
       <ul className="extras">
         {turbo.map((t) => (
           <li key={t.button}>
@@ -51,8 +51,10 @@ export function TurboMacros({ settings, tune }: Props) {
         <button type="button" onClick={addTurbo}>Adicionar turbo</button>
       </div>
       {warning && <p className="warn">{warning}</p>}
-
-      <h4>Macros</h4>
+    </section>
+    <section className="card" hidden={part !== undefined && part !== 'macros'}>
+      <h3>Macros do app</h3>
+      <p className="hint">Sem o limite das 4 do controle, só com o app aberto. Alguns jogos online proíbem macros.</p>
       <ul className="extras">
         {macros.map((m, i) => (
           <li key={m.name + i}>
@@ -77,6 +79,7 @@ export function TurboMacros({ settings, tune }: Props) {
           }} />
         : <button type="button" disabled={macros.length >= MACROS_MAX} onClick={() => setEditing({ at: macros.length, macro: NEW })}>Nova macro</button>}
     </section>
+    </>
   )
 }
 
@@ -102,7 +105,7 @@ function MacroForm({ first, onSave, onCancel }: FormProps) {
   return (
     <div className="macro-form">
       <div className="macro-fields">
-        <label>Nome<input type="text" maxLength={16} value={macro.name} onChange={(e) => change({ name: e.target.value })} /></label>
+        <label>Nome<input type="text" className="text" maxLength={16} value={macro.name} onChange={(e) => change({ name: e.target.value })} /></label>
         <label>Gatilho<select value={one} onChange={(e) => change({ trigger: [e.target.value, ...(two && two !== e.target.value ? [two] : [])] })}>{options}</select></label>
         <label>E também
           <select value={two} onChange={(e) => change({ trigger: e.target.value && e.target.value !== one ? [one, e.target.value] : [one] })}>

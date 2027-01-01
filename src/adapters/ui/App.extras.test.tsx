@@ -52,7 +52,7 @@ it('liga o giroscópio e conta como alteração pendente', async () => {
   const { user } = await demo()
   await click(user, 'Giroscópio')
   await user.click(screen.getByRole('radio', { name: 'Analógico direito' }))
-  expect(screen.getByRole('button', { name: /^Gravar \(\d+\)$/ })).toBeInTheDocument()
+  expect(screen.getByText(/^\d+ altera/)).toBeInTheDocument()
 })
 
 it('mostra o relatório quando o dispositivo não tem canal de configuração', async () => {

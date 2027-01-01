@@ -1,9 +1,7 @@
 /* ---------- layout lado a lado: controle e categorias à esquerda, ajustes rolando à direita ---------- */
 
-.layout-switch { display: none; }
 
 @media (min-width: 1100px) {
-  .layout-switch { display: inline-flex; }
   /* a página não rola: só a coluna de ajustes */
   .app:has(> main.workbench) { height: 100dvh; }
   main.workbench {
