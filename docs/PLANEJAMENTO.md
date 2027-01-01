@@ -88,7 +88,7 @@ mouse e turbo e macros passam por desenho e aprovação antes do código.
 | Ver o que cada perfil da biblioteca tem | M |
 | Backup automático fora da pasta Downloads | P |
 | Aviso de bateria ao abrir o jogo | P |
-| Controle como teclado e mouse (feito, falta testar no controle) | G |
+| Controle como teclado e mouse (feito) | G |
 | Turbo e macros pelo app (feito) | G |
 
 - **Ver o perfil da biblioteca:** hoje a lista mostra só o nome, e não dá para saber o que está configurado.

@@ -27,7 +27,7 @@ e a hora do build.
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 | Direcional como analógico | **funcionou no Rocket League** |
 | Zona morta por eixo do controle virtual, e ajustes no perfil | **funcionou no controle real** |
-| Controle como teclado e mouse | o envio de teclas e do mouse foi conferido no Windows; **nunca testado com o controle real** |
+| Controle como teclado e mouse | **funcionou no controle real** |
 | Perfil por jogo | a troca do perfil ativo e a gravação com um jogo aberto **funcionaram no controle real** (cabo); a aba Jogos e a vigia pela bandeja só têm testes automáticos |
 
 Baixe um backup (aba Perfis) antes de gravar qualquer coisa. O protocolo não é
