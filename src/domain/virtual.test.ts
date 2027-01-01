@@ -1,4 +1,4 @@
-import { axis, conflict, isVirtual } from './virtual'
+import { PRESETS, axis, conflict, isVirtual } from './virtual'
 
 it('zera o desvio pequeno e cresce de 0 até 1, sem salto', () => {
   expect(axis(0.15, 15)).toBe(0)
@@ -35,4 +35,15 @@ it('aponta gatilhos que brigam entre si', () => {
   expect(conflict({ macros: [macro('a', ['LB']), macro('b', ['LB', 'A'])] })).toMatch(/contido/)
   expect(conflict({ macros: [macro('a', ['LB', 'A'])], turbo: [{ button: 'A', hz: 5 }] })).toMatch(/turbo/)
   expect(conflict({ turbo: [{ button: 'A', hz: 5 }, { button: 'A', hz: 9 }] })).toMatch(/turbo/)
+})
+
+it('aceita os dois modelos e recusa mapa estragado', () => {
+  for (const keys of [PRESETS.desktop, PRESETS.game]) expect(isVirtual({ ...base, mode: 'keys', keys })).toBe(true)
+  expect(isVirtual({ ...base, mode: 'mouse' })).toBe(false)
+  for (const bad of [{ buttons: { A: 'Nada' } }, { buttons: { Z9: 'A' } }, { left: 'x' }, { speed: 0 }, { speed: 11 }])
+    expect(isVirtual({ ...base, mode: 'keys', keys: { ...PRESETS.game, ...bad } })).toBe(false)
+})
+
+it('modelo Jogo', () => {
+  expect(PRESETS.game).toMatchObject({ left: 'wasd', right: 'mouse', buttons: { A: 'Space', RT: 'MouseLeft', Up: '1', Right: '2' } })
 })

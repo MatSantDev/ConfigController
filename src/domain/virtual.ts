@@ -24,6 +24,9 @@ export interface Virtual {
   ry: number
   turbo?: Turbo[]
   macros?: AppMacro[]
+  // ausente = Xbox 360
+  mode?: 'xbox' | 'keys'
+  keys?: KeyMap
 }
 
 export const AXIS_MAX = 50
@@ -48,6 +51,13 @@ export function validAppMacro(m: AppMacro): boolean {
   }
 }
 
+const isStickUse = (v: unknown) => STICK_USES.some(([id]) => id === v)
+
+function validKeys(k: KeyMap): boolean {
+  if (typeof k?.buttons !== 'object' || k.buttons === null || !isStickUse(k.left) || !isStickUse(k.right) || !whole(k.speed, 1, SPEED_MAX)) return false
+  return Object.entries(k.buttons).every(([input, output]) => isButton(input) && OUTPUTS.some(([id]) => id === output))
+}
+
 // dois gatilhos que disparariam juntos, ou turbo num botão de gatilho
 export function conflict({ turbo = [], macros = [] }: Pick<Virtual, 'turbo' | 'macros'>): string | null {
   for (const [i, a] of macros.entries()) {
@@ -69,6 +79,8 @@ export function isVirtual(value: unknown): value is Virtual {
   if (typeof v?.dpad !== 'boolean' || ![v.lx, v.ly, v.rx, v.ry].every((n) => whole(n, 0, AXIS_MAX))) return false
   if (v.turbo !== undefined && !(Array.isArray(v.turbo) && v.turbo.every(validTurbo))) return false
   if (v.macros !== undefined && !(Array.isArray(v.macros) && v.macros.length <= MACROS_MAX && v.macros.every(validAppMacro))) return false
+  if (v.mode !== undefined && v.mode !== 'xbox' && v.mode !== 'keys') return false
+  if (v.keys !== undefined && !validKeys(v.keys)) return false
   return conflict(v) === null
 }
 
