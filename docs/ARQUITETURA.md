@@ -124,6 +124,15 @@ Com o virtual ligado, `lx`, `ly`, `rx` e `ry` (0 a 50%) são a zona morta de cad
 `SavedProfile.virtual` leva os ajustes; o do jogo aberto vale por cima, só na memória. A ponte informa a
 posição do controle real em linhas `eixos`, porque o navegador pode estar lendo o virtual.
 
+## Teclado e mouse
+
+Com `mode: 'keys'` a ponte sobe com o argumento `teclas` e não cria o virtual (o ViGEmBus não é exigido; o
+HidHide sim). O mapa vai numa linha `teclas`; `bridge/Keys.cs`, que não conhece o Windows e é testada à
+parte, decide o que apertar, e `Bridge.cs` envia com `SendInput`, pelo código de varredura. Trocar de modo
+reinicia a ponte; a antiga recebe `limpo` antes, para não mostrar o controle depois que a nova já escondeu.
+Toda tecla apertada é solta ao pausar, mudar o mapa, perder o controle ou sair. Se o processo da ponte for
+morto à força, uma tecla pode ficar apertada até ser apertada de novo no teclado.
+
 ## Dados guardados na tela
 
 `historico-drift` (até 200 medições), `reflexo-recorde` e `macro-vista` ficam no `localStorage` deste PC e não

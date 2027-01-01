@@ -9,7 +9,7 @@ A interface e a comunicação com o controle vêm do projeto
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux),
 de Miguel Sanz (licença MIT). Detalhes em [ORIGEM.md](ORIGEM.md).
 
-Versão atual: **0.22.0**. Ela aparece no canto de baixo da tela, junto com a data
+Versão atual: **0.23.0**. Ela aparece no canto de baixo da tela, junto com a data
 e a hora do build.
 
 ## Situação
@@ -27,6 +27,7 @@ e a hora do build.
 | Bateria, cor da edição e botões extras no modo DInput | **nunca testado em controle real** |
 | Direcional como analógico | **funcionou no Rocket League** |
 | Zona morta por eixo do controle virtual, e ajustes no perfil | **funcionou no controle real** |
+| Controle como teclado e mouse | o envio de teclas e do mouse foi conferido no Windows; **nunca testado com o controle real** |
 | Perfil por jogo | a troca do perfil ativo e a gravação com um jogo aberto **funcionaram no controle real** (cabo); a aba Jogos e a vigia pela bandeja só têm testes automáticos |
 
 Baixe um backup (aba Perfis) antes de gravar qualquer coisa. O protocolo não é
@@ -87,8 +88,10 @@ Os automáticos antigos de Downloads vão para a lixeira na primeira vez que est
 - **Aviso de bateria ao abrir o jogo**: se a carga não deve dar para uma sessão como as do diário (ou está em
   20% ou menos). Depende de a bandeja ler a bateria, o que pelo receptor 2.4G pode não acontecer
 - **Turbo e macros pelo app** (com o controle virtual): turbo de 1 a 20 toques por segundo por botão e até 50
-  macros, disparadas por 1 ou 2 botões (uma vez, enquanto segura, ou liga e desliga), salvas no perfil. **Ainda
-  não testado no controle real.** L4, R4, PL e PR não servem de gatilho; jogos online podem proibir
+  macros, disparadas por 1 ou 2 botões (uma vez, enquanto segura, ou liga e desliga), salvas no perfil. L4, R4, PL e PR não servem de gatilho; jogos online podem proibir
+- **Controle como teclado e mouse** (em vez do Xbox 360 virtual): cada botão vira uma tecla ou um clique, cada
+  analógico move o mouse, rola, ou age como W A S D ou setas, com dois modelos prontos. Menos + Mais por 2 s
+  pausam. Precisa só do HidHide. Programas de administrador não recebem os comandos; jogos online podem proibir
 - **Zona morta horizontal e vertical** (só com o controle virtual): de 0 a 50% por eixo e por analógico, com
   desenho ao vivo de onde o controle está e de como o jogo recebe. A biblioteca de perfis guarda esses ajustes,
   e o perfil do jogo os aplica
