@@ -1,3 +1,20 @@
+import { MAX_STEPS, STEP_BUTTONS, encodeSteps, type Step } from './macros'
+
+export interface Turbo {
+  button: string
+  // toques por segundo
+  hz: number
+}
+
+export interface AppMacro {
+  name: string
+  // 1 ou 2 botões segurados juntos
+  trigger: string[]
+  mode: 'once' | 'hold' | 'toggle'
+  intervalMs: number
+  steps: Step[]
+}
+
 // Ajustes do controle virtual. lx, ly, rx, ry: quanto (0 a 50%) se ignora do desvio naquele eixo.
 export interface Virtual {
   dpad: boolean
@@ -5,13 +22,54 @@ export interface Virtual {
   ly: number
   rx: number
   ry: number
+  turbo?: Turbo[]
+  macros?: AppMacro[]
 }
 
 export const AXIS_MAX = 50
+export const TURBO_MAX = 20
+export const MACROS_MAX = 50
+
+const whole = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max
+const isButton = (b: unknown) => STEP_BUTTONS.includes(b as string)
+
+const validTurbo = (t: Turbo) => isButton(t?.button) && whole(t.hz, 1, TURBO_MAX)
+
+export function validAppMacro(m: AppMacro): boolean {
+  if (typeof m?.name !== 'string' || !m.name || m.name.length > 16) return false
+  if (!Array.isArray(m.trigger) || !whole(m.trigger.length, 1, 2) || !m.trigger.every(isButton) || new Set(m.trigger).size !== m.trigger.length) return false
+  if (!['once', 'hold', 'toggle'].includes(m.mode) || !whole(m.intervalMs, 0, 0xffff)) return false
+  if (!Array.isArray(m.steps) || !whole(m.steps.length, 1, MAX_STEPS)) return false
+  try {
+    encodeSteps(m.steps)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// dois gatilhos que disparariam juntos, ou turbo num botão de gatilho
+export function conflict({ turbo = [], macros = [] }: Pick<Virtual, 'turbo' | 'macros'>): string | null {
+  for (const [i, a] of macros.entries()) {
+    for (const b of macros.slice(i + 1)) {
+      const [small, big] = a.trigger.length <= b.trigger.length ? [a, b] : [b, a]
+      if (!small.trigger.every((x) => big.trigger.includes(x))) continue
+      return small.trigger.length === big.trigger.length
+        ? `"${a.name}" e "${b.name}" usam o mesmo gatilho.`
+        : `O gatilho de "${small.name}" está contido no de "${big.name}".`
+    }
+  }
+  const taken = macros.find((m) => turbo.some((t) => m.trigger.includes(t.button)))
+  if (taken) return `Um botão do gatilho de "${taken.name}" já tem turbo.`
+  return new Set(turbo.map((t) => t.button)).size !== turbo.length ? 'Um botão aparece duas vezes no turbo.' : null
+}
 
 export function isVirtual(value: unknown): value is Virtual {
   const v = value as Virtual | null
-  return typeof v?.dpad === 'boolean' && [v.lx, v.ly, v.rx, v.ry].every((n) => Number.isInteger(n) && n >= 0 && n <= AXIS_MAX)
+  if (typeof v?.dpad !== 'boolean' || ![v.lx, v.ly, v.rx, v.ry].every((n) => whole(n, 0, AXIS_MAX))) return false
+  if (v.turbo !== undefined && !(Array.isArray(v.turbo) && v.turbo.every(validTurbo))) return false
+  if (v.macros !== undefined && !(Array.isArray(v.macros) && v.macros.length <= MACROS_MAX && v.macros.every(validAppMacro))) return false
+  return conflict(v) === null
 }
 
 // a mesma conta de bridge/Mapping.cs, para o desenho: v de -1 a 1
