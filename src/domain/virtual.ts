@@ -15,6 +15,52 @@ export interface AppMacro {
   steps: Step[]
 }
 
+export type StickUse = 'none' | 'mouse' | 'scroll' | 'wasd' | 'arrows'
+
+// o controle como teclado e mouse: o que cada entrada aperta e o que cada analógico faz
+export interface KeyMap {
+  buttons: Partial<Record<string, string>>
+  left: StickUse
+  right: StickUse
+  // mouse e rolagem, de 1 a SPEED_MAX
+  speed: number
+}
+
+const same = (ids: string[]) => ids.map((id) => [id, id] as const)
+
+// o que uma entrada pode apertar: o nome que vai à ponte e o da tela
+export const OUTPUTS: ReadonlyArray<readonly [string, string]> = [
+  ['MouseLeft', 'Clique esquerdo'], ['MouseRight', 'Clique direito'], ['MouseMiddle', 'Clique do meio'],
+  ...same([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'1234567890', ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`)]),
+  ['Up', 'Seta para cima'], ['Down', 'Seta para baixo'], ['Left', 'Seta para a esquerda'], ['Right', 'Seta para a direita'],
+  ['Space', 'Espaço'], ['Enter', 'Enter'], ['Escape', 'Esc'], ['Tab', 'Tab'], ['Backspace', 'Backspace'],
+  ['Shift', 'Shift'], ['Ctrl', 'Ctrl'], ['Alt', 'Alt'], ['Win', 'Windows'],
+  ['Insert', 'Insert'], ['Delete', 'Delete'], ['Home', 'Home'], ['End', 'End'], ['PageUp', 'Page Up'], ['PageDown', 'Page Down'],
+]
+
+export const STICK_USES: ReadonlyArray<readonly [StickUse, string]> = [
+  ['none', 'nada'], ['mouse', 'mouse'], ['scroll', 'rolagem'], ['wasd', 'W A S D'], ['arrows', 'setas'],
+]
+
+export const SPEED_MAX = 10
+
+export const PRESETS: { desktop: KeyMap; game: KeyMap } = {
+  desktop: {
+    left: 'mouse', right: 'scroll', speed: 5,
+    buttons: {
+      A: 'MouseLeft', B: 'MouseRight', X: 'Enter', Y: 'Backspace', LB: 'Alt', RB: 'Tab', LT: 'Shift', RT: 'Ctrl',
+      Up: 'Up', Down: 'Down', Left: 'Left', Right: 'Right', Select: 'Escape', Start: 'Win', R3: 'MouseMiddle',
+    },
+  },
+  game: {
+    left: 'wasd', right: 'mouse', speed: 5,
+    buttons: {
+      A: 'Space', B: 'C', X: 'E', Y: 'R', LB: 'Q', RB: 'F', LT: 'MouseRight', RT: 'MouseLeft',
+      Up: '1', Right: '2', Down: '3', Left: '4', Select: 'Tab', Start: 'Escape', L3: 'Shift', R3: 'MouseMiddle',
+    },
+  },
+}
+
 // Ajustes do controle virtual. lx, ly, rx, ry: quanto (0 a 50%) se ignora do desvio naquele eixo.
 export interface Virtual {
   dpad: boolean
