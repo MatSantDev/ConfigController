@@ -138,6 +138,6 @@ controle virtual podem ser proibidos em jogos online.
 
 | Item | O que falta | Tamanho |
 |---|---|---|
-| Publicar a 0.21.0 | release no GitHub, para o app se atualizar por ela | P |
+| Publicar a 0.22.0 (feita) | release no GitHub, com o turbo, as macros e as telas novas | P |
 | Testar no controle real | vibração, aviso de turbo, cor da edição, botões extras no DInput | P |
 | Teste do GitHub | a prova da ponte falhou na versão anterior do branch e não rodou de novo | P |
